@@ -9,6 +9,108 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
 #arw{font-size:34px;color:#2dff6a;display:inline-block;line-height:1}
 #cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:800;pointer-events:none;text-shadow:0 4px 24px #000}
 #res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#151a24ee;padding:24px;border-radius:14px;min-width:300px;gap:8px;z-index:7}
+/* MOBILE RACING CONTROLS */
+#mobileControls {
+  display: none;
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 99999;
+  padding: 12px 18px calc(15px + env(safe-area-inset-bottom));
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.mobile-steering,
+.mobile-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.driveBtn {
+  width: 65px;
+  height: 65px;
+  border: 1px solid rgba(255,255,255,.4);
+  border-radius: 18px;
+  background: rgba(20,25,35,.78);
+  color: white;
+  font-size: 23px;
+  font-weight: 900;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  backdrop-filter: blur(8px);
+}
+
+.driveBtn:active {
+  background: rgba(255,60,45,.85);
+  transform: scale(.94);
+}
+
+.smallBtn {
+  width: 52px;
+  height: 52px;
+  font-size: 13px;
+}
+
+.brakeBtn {
+  width: 72px;
+  height: 58px;
+  font-size: 12px;
+  background: rgba(180,45,35,.8);
+}
+
+.gasBtn {
+  width: 90px;
+  height: 76px;
+  font-size: 13px;
+  background: rgba(20,145,75,.85);
+}
+
+#rotateMessage {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: #080c14;
+  color: white;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+}
+
+#rotateMessage h2 {
+  margin-bottom: 8px;
+}
+
+@media (pointer: coarse) {
+  #mobileControls {
+    display: flex;
+  }
+
+  #help {
+    display: none !important;
+  }
+
+  #mobileControls button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #garage #gp {
+    max-width: 48vw;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotateMessage {
+    display: flex;
+  }
+}
+
 </style></head><body>
 <div id="menu"><div class="card"><h1>Chamonix Racing – Preview</h1>
 <div style="font-size:13px;line-height:1.5;opacity:.85">Chamonix Alps map and six cars are installed in the game. No file selection is needed. Choose your car in the permanent garage.</div>
@@ -18,7 +120,27 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
 <button id="go">OPEN GARAGE</button><div id="st">Ready · Map and cars load automatically from the game folder.</div></div></div>
 <div id="garage" style="display:none"><div id="gv"></div><div id="gp"><h2 id="gn">Garage</h2><span class="free">FREE</span><div id="gs"></div><div id="gw" style="font-size:12px;opacity:.75;min-height:1.2em"></div><button id="gsel">SELECT CAR</button><button id="gdrive" disabled>DRIVE SELECTED CAR</button><div style="font-size:11px;opacity:.6">Drag to rotate, wheel to zoom. All cars are free. Stats are configured values and set top speed, acceleration, braking and handling in the test driver.</div></div><div id="gl"></div></div>
 <div id="rh"></div><canvas id="mm" width="180" height="180"></canvas><div id="nav"><div id="arw">▲</div><div id="ad"></div></div><div id="cd"></div><div id="res" style="display:none"></div>
-<div id="hud"><span id="sp">0</span><small> km/h</small></div>
+<!-- MOBILE DRIVING CONTROLS -->
+<div id="mobileControls">
+  <div class="mobile-steering">
+    <button id="mobileLeft" class="driveBtn">◀</button>
+    <button id="mobileRight" class="driveBtn">▶</button>
+  </div>
+
+  <div class="mobile-actions">
+    <button id="mobileCamera" class="driveBtn smallBtn">CAM</button>
+    <button id="mobileBrake" class="driveBtn brakeBtn">BRAKE</button>
+    <button id="mobileGas" class="driveBtn gasBtn">ACCELERATE</button>
+  </div>
+</div>
+
+<div id="rotateMessage">
+  <div>
+    <div style="font-size:45px">📱 ↻</div>
+    <h2>Rotate Your Device</h2>
+    <p>Please turn your phone horizontally to play Chamonix Racing.</p>
+  </div>
+</div><div id="hud"><span id="sp">0</span><small> km/h</small></div>
 <div id="help">W/S throttle·brake · A/D steer<br>R respawn at last checkpoint · L route line · C camera · M mute · N walls<br>TEST DRIVER, not final physics</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -691,7 +813,49 @@ if(g0==null&&netEnabled){
 dbg.hit=g0!=null;car.p.y=g0??-92*S
 };
 const rl=new T.Line(new T.BufferGeometry().setFromPoints([...ROUTE,ROUTE[0]].map(p=>new T.Vector3(p[0]*S,p[1]*S+1,p[2]*S))),new T.LineBasicMaterial({color:0xff3b30}));rl.visible=false;rl.frustumCulled=false;sc.add(rl);
-const K=new Set();let cm=1;
+const K=new Set();
+let cm=1;
+
+// MOBILE TOUCH CONTROLS
+function setupMobileControls(){
+  const controls=[
+    ['mobileLeft','KeyA'],
+    ['mobileRight','KeyD'],
+    ['mobileGas','KeyW'],
+    ['mobileBrake','KeyS']
+  ];
+
+  controls.forEach(([id,key])=>{
+    const btn=document.getElementById(id);
+    if(!btn)return;
+
+    function release(){
+      K.delete(key);
+      btn.classList.remove('pressed');
+    }
+
+    btn.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      K.add(key);
+      btn.classList.add('pressed');
+      btn.setPointerCapture(e.pointerId);
+    });
+
+    btn.addEventListener('pointerup',release);
+    btn.addEventListener('pointercancel',release);
+    btn.addEventListener('lostpointercapture',release);
+  });
+
+  const camera=document.getElementById('mobileCamera');
+
+  if(camera){
+    camera.addEventListener('click',()=>{
+      cm=(cm+1)%4;
+    });
+  }
+}
+
+setupMobileControls();
 addEventListener('keydown',e=>{K.add(e.code);if(e.code=='KeyR')respawn();if(e.code=='KeyL')rl.visible=!rl.visible;if(e.code=='KeyC')cm=(cm+1)%4;if(e.code=='KeyM'){muted=!muted;mgn.gain.value=muted?0:.6}if(e.code=='KeyN')wallsOn=!wallsOn;});addEventListener('keyup',e=>K.delete(e.code));
 const f=new T.Vector3(),l=new T.Vector3(),n=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),P=[0,1,2,3].map(()=>new T.Vector3()),M=new T.Matrix4(),Q=new T.Quaternion();
 const hw=1,HD=new T.Vector3(),NN=new T.Vector3();
