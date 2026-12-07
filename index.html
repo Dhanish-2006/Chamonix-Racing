@@ -1,0 +1,923 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chamonix Racing – Preview</title>
+<style>:root{--bg:#0b0d12;--fg:#e8ecf4;--ac:#ff3b30;--pn:#151a24}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden}canvas{display:block}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:5}.card{background:var(--pn);padding:24px;border-radius:12px;width:min(440px,90vw);display:grid;gap:12px}
+h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #2a3142;background:#0f131b;color:var(--fg)}button{background:var(--ac);border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.4}
+#st{font-size:13px;min-height:1.2em}#garage{position:fixed;inset:0;z-index:6;background:#0b0d12}#gv{position:absolute;inset:0}#gp{position:absolute;right:16px;top:16px;width:min(320px,86vw);background:#151a24dd;padding:16px;border-radius:12px;display:grid;gap:8px}#gp h2{margin:0;font-size:20px}.free{background:#1fa855;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;width:max-content}.bar{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;font-size:12px}.bar i{display:block;height:6px;background:#2a3142;border-radius:3px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ac)}#gl{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}#gl button{background:#151a24;border:1px solid #2a3142;font-weight:600;color:var(--fg)}#gl button.on{border-color:var(--ac)}#gl button.sel{background:#7a1d18}#gl button.on.sel{border-color:#fff}#hud{position:fixed;left:16px;bottom:16px;font-size:48px;font-weight:700}#hud small{font-size:16px;opacity:.7}#help{position:fixed;right:12px;top:10px;font-size:12px;opacity:.7;text-align:right;line-height:1.6}select{font:inherit;padding:8px;border-radius:8px;border:1px solid #2a3142;background:#0f131b;color:var(--fg)}
+#rh{position:fixed;left:50%;top:10px;transform:translateX(-50%);font:600 14px/1.5 ui-monospace,monospace;text-align:center;background:#0b0d12bb;padding:6px 14px;border-radius:8px;display:none;white-space:nowrap}
+#mm{position:fixed;right:12px;bottom:12px;background:#0b0d12bb;border-radius:10px;display:none}
+#nav{position:fixed;left:50%;top:64px;transform:translateX(-50%);text-align:center;display:none;font-size:13px;text-shadow:0 1px 6px #000}
+#arw{font-size:34px;color:#2dff6a;display:inline-block;line-height:1}
+#cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:800;pointer-events:none;text-shadow:0 4px 24px #000}
+#res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#151a24ee;padding:24px;border-radius:14px;min-width:300px;gap:8px;z-index:7}
+</style></head><body>
+<div id="menu"><div class="card"><h1>Chamonix Racing – Preview</h1>
+<div style="font-size:13px;line-height:1.5;opacity:.85">Chamonix Alps map and six cars are installed in the game. No file selection is needed. Choose your car in the permanent garage.</div>
+<input id="sc" type="hidden" value="0.005">
+<label>Laps<select id="laps"><option>1</option><option selected>3</option><option>5</option></select></label>
+<div style="border-top:1px solid #30394a;padding-top:10px;display:grid;gap:7px"><b>ONLINE MULTIPLAYER (optional)</b><label>Player name<input id="playerName" maxlength="18" placeholder="Racer"></label><label>Room code<input id="roomCode" maxlength="8" value="CHAMONIX" placeholder="Enter room code"></label><div style="display:flex;gap:8px"><button id="hostRoom" type="button">CREATE ROOM</button><button id="joinRoom" type="button">JOIN ROOM</button></div><div id="netStatus" style="font-size:12px;opacity:.8">Choose a room to race online, or continue solo.</div></div>
+<button id="go">OPEN GARAGE</button><div id="st">Ready · Map and cars load automatically from the game folder.</div></div></div>
+<div id="garage" style="display:none"><div id="gv"></div><div id="gp"><h2 id="gn">Garage</h2><span class="free">FREE</span><div id="gs"></div><div id="gw" style="font-size:12px;opacity:.75;min-height:1.2em"></div><button id="gsel">SELECT CAR</button><button id="gdrive" disabled>DRIVE SELECTED CAR</button><div style="font-size:11px;opacity:.6">Drag to rotate, wheel to zoom. All cars are free. Stats are configured values and set top speed, acceleration, braking and handling in the test driver.</div></div><div id="gl"></div></div>
+<div id="rh"></div><canvas id="mm" width="180" height="180"></canvas><div id="nav"><div id="arw">▲</div><div id="ad"></div></div><div id="cd"></div><div id="res" style="display:none"></div>
+<div id="hud"><span id="sp">0</span><small> km/h</small></div>
+<div id="help">W/S throttle·brake · A/D steer<br>R respawn at last checkpoint · L route line · C camera · M mute · N walls<br>TEST DRIVER, not final physics</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import{io}from'https://cdn.socket.io/4.8.1/socket.io.esm.min.js';
+import*as T from'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{MeshoptDecoder}from'three/addons/libs/meshopt_decoder.module.js';
+const ROUTE=[[898,100,32169],[451,143,32030],[-13058,-144,27468],[-22043,-213,24600],[-30346,-139,22687],[-33265,-139,22287],[-35446,-138,22232],[-37433,-138,22456],[-39453,-138,23008],[-44188,-135,24876],[-46797,-135,25764],[-52632,-135,27506],[-55563,-134,28072],[-57982,-134,28211],[-60730,-136,27781],[-64248,-139,26653],[-67447,-135,25153],[-69440,-149,24004],[-72178,-198,22114],[-74376,-223,20264],[-77291,-6,17056],[-78656,438,14930],[-79860,1045,12476],[-80886,1754,9896],[-82334,2464,6206],[-83930,3924,1912],[-85556,5417,-3507],[-86735,6869,-8434],[-87399,7704,-12391],[-87555,8521,-16541],[-86746,9236,-22150],[-85349,9873,-27511],[-83186,10405,-33447],[-79493,10675,-42425],[-77270,11051,-47217],[-74507,11636,-51804],[-72980,11927,-54352],[-71554,12104,-57522],[-70415,12307,-61667],[-69738,12609,-65758],[-69752,12777,-68653],[-70327,12810,-71433],[-71396,12812,-74292],[-72595,12810,-77047],[-74027,12834,-81207],[-75350,12954,-85947],[-75751,13020,-88022],[-75913,13147,-90778],[-75529,13334,-93595],[-74781,13566,-96481],[-73707,13821,-99349],[-72400,14072,-102014],[-70786,14324,-104639],[-68894,14587,-107139],[-66800,14842,-109482],[-64677,15071,-111554],[-62458,15272,-113327],[-59088,15533,-115483],[-55280,15752,-117374],[-51322,15951,-118942],[-47352,16068,-120117],[-42843,16104,-121085],[-38658,16065,-121725],[-33949,15888,-122099],[-29873,15626,-122035],[-24427,15038,-121331],[-18940,14362,-120057],[-15058,13786,-118981],[-12250,13442,-117675],[-10466,13228,-116325],[-9068,13056,-114845],[-7793,12925,-113312],[-6408,12807,-111110],[-5556,12695,-109313],[-4956,12584,-107103],[-4943,12513,-105775],[-5037,12443,-104465],[-5374,12382,-103088],[-6195,12254,-100620],[-8142,11954,-95845],[-9075,11781,-93760],[-11030,11222,-89877],[-12096,11076,-87281],[-12654,10784,-84574],[-12852,10492,-81746],[-12746,10188,-78884],[-12296,9861,-76242],[-11248,9502,-73644],[-9574,9113,-71506],[-6617,8485,-68513],[-4755,8038,-66389],[-1071,7042,-61727],[1522,6042,-56908],[1830,5346,-52714],[1304,4700,-48544],[1416,4358,-45819],[2140,4120,-43015],[3104,3961,-40189],[4416,3833,-37560],[6089,3688,-35397],[8378,3548,-33872],[11079,3427,-32768],[13971,3265,-31998],[16822,3002,-31367],[20143,2576,-31033],[27873,1021,-30865],[33645,357,-30608],[36285,116,-30267],[38442,-9,-29460],[40265,-98,-27965],[41629,-110,-26049],[45856,29,-18267],[49634,51,-11646],[51558,85,-8776],[54503,361,-6492],[63891,1391,671],[69262,2050,4986],[73567,2497,9175],[76197,2658,12187],[77585,2760,14106],[80111,608,46400],[79968,137,52773],[79608,-164,57471],[78779,-376,61060],[77958,-415,62752],[76844,-414,65048],[75926,-407,66580],[74715,-370,68644],[73270,-341,70899],[67443,-282,79997],[61622,-252,90576],[57195,-234,98517],[53259,-217,105716],[51383,-211,108915],[49775,-196,111081],[48197,-201,112536],[46357,-203,113789],[43619,-189,115116],[41690,-184,115549],[39885,-181,115590],[38683,-179,115361],[37548,-178,114863],[35119,-176,113556],[32708,-175,111873],[27709,-172,107967],[20268,-163,102267],[16308,-165,100100],[12203,-165,97464],[9747,-164,95824],[7074,-163,93941],[4794,-162,92205],[3262,-158,90801],[2703,-159,89913],[1724,-158,87751],[984,-156,84908],[734,-156,81998],[1041,-155,79346],[2103,-154,76972],[4273,-154,74285],[7198,-154,70822],[14705,-128,62101],[17831,-155,58237],[20584,-157,54338],[21726,-156,51862],[21928,-155,49875],[21679,-155,47724],[20990,-155,45294],[19926,-154,42890],[18797,-153,41124],[17925,-156,40182],[16288,-153,38881],[14584,-151,37893],[9318,-369,35427],[1454,100,32374]],GRID={"pos":[4638,1455,32625],"h":-1.9336};
+const $=i=>document.getElementById(i),st=$('st');let fm='/models/asphalt_injection_-_chamonixalps.glb',fc=null;
+let netSocket=null,netRoom=null,netPlayerId=null,netPlayers=new Map(),netEnabled=false;
+let netHostId=null;
+let netReady=false;
+let netPhase='lobby';
+let netLobbyState=null;
+let netRaceStartPending=false;
+let netStartRaceHandler=null;
+let netRaceTimer=null;
+let netCountdownInterval=null;
+let netStartAt=0;
+let netRaceStarted=false;
+function setNetStatus(t){$('netStatus').textContent=t}
+function renderNetLobby(state){
+  if(!state)return;
+
+  netLobbyState=state;
+  netHostId=state.hostId;
+  netPhase=state.phase||'lobby';
+
+  const players=state.players||[];
+  const me=players.find(p=>p.id===netPlayerId);
+  if(me)netReady=me.ready===true;
+
+  let panel=document.getElementById('chamNetLobby');
+
+  if(!panel){
+    panel=document.createElement('div');
+    panel.id='chamNetLobby';
+    Object.assign(panel.style,{
+      position:'fixed',
+      top:'15px',
+      left:'15px',
+      right:'auto',
+      bottom:'auto',
+      transform:'none',
+      margin:'0',
+      zIndex:'99999',
+      width:'290px',
+      maxWidth:'calc(100vw - 30px)',
+      padding:'16px',
+      background:'#111827',
+      color:'#fff',
+      border:'1px solid #374151',
+      borderRadius:'12px',
+      fontFamily:'Arial,sans-serif',
+      boxShadow:'0 8px 30px #0009'
+    });
+    panel.innerHTML=`
+      <div style="font-size:18px;font-weight:bold;margin-bottom:5px">
+        CHAMONIX MULTIPLAYER
+      </div>
+      <div id="chamLobbyRoom" style="color:#9ca3af;margin-bottom:12px"></div>
+      <div id="chamLobbyPlayers"></div>
+      <div id="chamLobbyStatus" style="margin:12px 0;color:#fbbf24"></div>
+      <button id="chamReadyBtn" style="width:100%;padding:11px;margin-bottom:8px;background:#2563eb;color:white;border:0;border-radius:7px;font-weight:bold;cursor:pointer">
+        READY
+      </button>
+      <button id="chamStartBtn" style="width:100%;padding:11px;background:#16a34a;color:white;border:0;border-radius:7px;font-weight:bold;cursor:pointer;display:none">
+        START RACE
+      </button>
+    `;
+
+    document.body.appendChild(panel);
+   document.getElementById('chamReadyBtn').onclick=()=>{
+  if(!netSocket||netPhase!=='lobby')return;
+
+  const garage=document.getElementById('garage');
+
+  if(!sel||!garage||garage.style.display==='none'){
+    setNetStatus('Open the garage and select your car before pressing READY.');
+    return;
+  }
+
+  netSocket.emit('room:ready',!netReady,reply=>{
+    if(!reply||!reply.ok){
+      setNetStatus(reply?.error||'Could not change ready status.');
+      return;
+    }
+
+    netReady=reply.ready;
+  });
+};
+
+    document.getElementById('chamStartBtn').onclick=()=>{
+      if(!netSocket||netPhase!=='lobby')return;
+
+      netSocket.emit('race:start',{},reply=>{
+        if(!reply||!reply.ok){
+          setNetStatus(reply?.error||'Could not start race.');
+        }
+      });
+    };
+  }
+
+  document.getElementById('chamLobbyRoom').textContent=
+    'Room: '+(netRoom||'');
+
+  const list=document.getElementById('chamLobbyPlayers');
+  list.replaceChildren();
+
+  players.forEach((p,index)=>{
+    const line=document.createElement('div');
+
+    Object.assign(line.style,{
+      display:'flex',
+      justifyContent:'space-between',
+      padding:'7px 0',
+      borderBottom:'1px solid #374151',
+      fontSize:'13px'
+    });
+
+    const name=document.createElement('span');
+    name.textContent=(p.name||'Racer')+
+      (p.id===netHostId?' (HOST)':'')+
+      (p.id===netPlayerId?' (YOU)':'');
+
+    const status=document.createElement('span');
+    status.textContent=p.ready?'READY':'NOT READY';
+    status.style.color=p.ready?'#4ade80':'#f87171';
+
+    line.append(name,status);
+    list.appendChild(line);
+  });
+
+  const allReady=players.length>0&&players.every(p=>p.ready===true);
+  const readyBtn=document.getElementById('chamReadyBtn');
+  const startBtn=document.getElementById('chamStartBtn');
+  const lobbyStatus=document.getElementById('chamLobbyStatus');
+
+  readyBtn.textContent=netReady?'NOT READY':'READY';
+  readyBtn.disabled=netPhase!=='lobby';
+  readyBtn.style.opacity=readyBtn.disabled?'.5':'1';
+
+  const isHost=netPlayerId===netHostId;
+  startBtn.style.display=isHost?'block':'none';
+  startBtn.disabled=netPhase!=='lobby'||!allReady;
+  startBtn.style.opacity=startBtn.disabled?'.5':'1';
+
+  if(netPhase==='lobby'){
+    lobbyStatus.textContent=allReady
+      ?'Everyone is ready. Host can start!'
+      :'Waiting for all players to be ready...';
+  }else if(netPhase==='countdown'){
+    lobbyStatus.textContent='Race starting...';
+  }else{
+    lobbyStatus.textContent='Race in progress!';
+  }
+}
+
+function installNetListeners(){
+  if(!netSocket||netSocket._chamonixListenersInstalled)return;
+
+  netSocket._chamonixListenersInstalled=true;
+
+  function launchSynchronizedRace(){
+    if(netRaceStarted)return;
+
+    netRaceStarted=true;
+    netPhase='racing';
+
+    if(netRaceTimer){
+      clearTimeout(netRaceTimer);
+      netRaceTimer=null;
+    }
+
+    if(netCountdownInterval){
+      clearInterval(netCountdownInterval);
+      netCountdownInterval=null;
+    }
+
+    if(typeof netStartRaceHandler==='function'){
+      netStartRaceHandler();
+    }else{
+      netRaceStartPending=true;
+    }
+  }
+
+  function scheduleRaceStart(startAt){
+    netStartAt=startAt;
+
+    if(netRaceTimer)clearTimeout(netRaceTimer);
+    if(netCountdownInterval)clearInterval(netCountdownInterval);
+
+    const updateCountdown=()=>{
+      const remaining=Math.max(0,netStartAt-Date.now());
+      const seconds=Math.ceil(remaining/1000);
+
+      $('cd').textContent=remaining>0?String(seconds):'GO!';
+    };
+
+    updateCountdown();
+    netCountdownInterval=setInterval(updateCountdown,100);
+
+    netRaceTimer=setTimeout(()=>{
+      launchSynchronizedRace();
+      $('cd').textContent='GO!';
+      setTimeout(()=>{
+        if($('cd').textContent==='GO!')$('cd').textContent='';
+      },900);
+    },Math.max(0,startAt-Date.now()));
+  }
+
+  netSocket.on('room:players',list=>{
+    netPlayers.clear();
+
+    for(const data of list||[]){
+      if(data&&data.id&&data.id!==netPlayerId){
+        netPlayers.set(data.id,data);
+      }
+    }
+  });
+
+  netSocket.on('room:state',state=>{
+    renderNetLobby(state);
+  });
+
+  netSocket.on('player:state',data=>{
+    if(data&&data.id&&data.id!==netPlayerId){
+      netPlayers.set(data.id,data);
+    }
+  });
+
+  netSocket.on('player:left',id=>{
+    netPlayers.delete(id);
+  });
+
+  netSocket.on('room:count',n=>{
+    if(netRoom){
+      setNetStatus('Connected · Room '+netRoom+' · '+n+' player(s).');
+    }
+  });
+
+  netSocket.on('room:host-changed',data=>{
+    if(data?.hostId){
+      netHostId=data.hostId;
+    }
+  });
+
+  // HOST HAS STARTED PREPARING THE RACE.
+  // Everyone automatically enters the selected car.
+  netSocket.on('race:prepare',()=>{
+    netPhase='loading';
+    netRaceStarted=false;
+    netRaceStartPending=false;
+
+    if(netRaceTimer)clearTimeout(netRaceTimer);
+    if(netCountdownInterval)clearInterval(netCountdownInterval);
+
+    setNetStatus('Race preparation started. Loading map and cars...');
+
+    const garage=$('garage');
+    const drive=$('gdrive');
+
+    if(sel&&garage&&drive&&
+       garage.style.display!=='none'&&
+       !drive.disabled){
+
+      drive.click();
+
+    }else{
+      setNetStatus('Cannot enter race: select a car and return to the garage.');
+    }
+  });
+
+  // SERVER REPORTS HOW MANY PLAYERS HAVE LOADED.
+  netSocket.on('race:loading',data=>{
+    setNetStatus(
+      'Loading race: '+data.loaded+'/'+data.total+' players ready.'
+    );
+
+    const status=$('chamLobbyStatus');
+    if(status){
+      status.textContent=
+        'Loading racing scenes: '+data.loaded+'/'+data.total;
+    }
+  });
+
+  // SHARED SERVER COUNTDOWN.
+  netSocket.on('race:countdown',data=>{
+    netPhase='countdown';
+
+    if(!data||!Number.isFinite(data.startAt))return;
+
+    setNetStatus('All players loaded. Synchronized countdown started!');
+
+    const panel=$('chamNetLobby');
+    if(panel)panel.style.display='none';
+
+    scheduleRaceStart(data.startAt);
+  });
+
+  // SERVER CONFIRMS THAT THE RACE HAS STARTED.
+  netSocket.on('race:started',data=>{
+    netPhase='racing';
+
+    if(data&&Number.isFinite(data.startedAt)){
+      netStartAt=data.startedAt;
+    }
+
+    const panel=$('chamNetLobby');
+    if(panel)panel.style.display='none';
+
+    setNetStatus('RACE STARTED!');
+
+    // Normally the shared local timer already starts the race.
+    // This is a fallback if the server event arrives first.
+    if(!netRaceStarted){
+      launchSynchronizedRace();
+    }
+  });
+
+  // LIVE MULTIPLAYER PROGRESS.
+  netSocket.on('race:progress',data=>{
+    if(!data||!Array.isArray(data.players))return;
+
+    for(const p of data.players){
+      if(p&&p.id&&p.id!==netPlayerId){
+        netPlayers.set(p.id,p);
+      }
+    }
+  });
+
+  // A PLAYER HAS FINISHED.
+  netSocket.on('race:player-finished',data=>{
+    if(data){
+      setNetStatus(
+        (data.name||'A player')+' finished! '+
+        data.finishedPlayers+'/'+data.totalPlayers+' finished.'
+      );
+    }
+  });
+
+  // PARTIAL FINISHING RESULTS.
+  netSocket.on('race:results',data=>{
+    if(data){
+      setNetStatus(
+        'Race results: '+data.finishedPlayers+'/'+
+        data.totalPlayers+' players finished.'
+      );
+    }
+  });
+
+  // FINAL RESULTS FOR EVERYONE.
+  netSocket.on('race:complete',data=>{
+    netPhase='finished';
+
+    if(!data||!Array.isArray(data.results))return;
+
+    const panel=$('res');
+    panel.style.display='grid';
+
+    const heading=document.createElement('h2');
+    heading.textContent='MULTIPLAYER RESULTS';
+    heading.style.margin='0';
+    panel.replaceChildren(heading);
+
+    data.results.forEach(p=>{
+      const row=document.createElement('div');
+      row.style.padding='6px 0';
+      row.style.borderBottom='1px solid #374151';
+      const seconds=Math.max(0,p.finishTime/1000);
+      const time=Math.floor(seconds/60)+':'+
+      (seconds%60).toFixed(3).padStart(6,'0');
+
+row.textContent=
+  '#'+p.position+'  '+p.name+'  —  '+time;
+
+      panel.appendChild(row);
+    });
+
+    const close=document.createElement('button');
+    close.textContent='CLOSE';
+    close.onclick=()=>panel.style.display='none';
+    panel.appendChild(close);
+  });
+
+  // RACE CANCELLED.
+  netSocket.on('race:cancelled',data=>{
+    netPhase='lobby';
+    netRaceStarted=false;
+    netRaceStartPending=false;
+
+    if(netRaceTimer)clearTimeout(netRaceTimer);
+    if(netCountdownInterval)clearInterval(netCountdownInterval);
+
+    $('cd').textContent='';
+
+    if(netLobbyState){
+      renderNetLobby({
+        ...netLobbyState,
+        phase:'lobby',
+        players:(netLobbyState.players||[]).map(p=>({
+          ...p,
+          ready:false
+        }))
+      });
+    }
+
+    const panel=$('chamNetLobby');
+    if(panel)panel.style.display='block';
+
+    setNetStatus(
+      data?.reason||'Race cancelled. Return to the lobby.'
+    );
+  });
+}
+
+
+async function connectRoom(mode){
+  const room=($('roomCode').value||'CHAMONIX').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8);
+  if(!room&&mode==='join'){setNetStatus('Enter a room code first.');return}
+  setNetStatus('Connecting to local multiplayer server...');
+  try{
+    if(!netSocket){
+      netSocket=io('http://localhost:3000',{transports:['websocket','polling']});
+      installNetListeners();
+      await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('Server did not respond. Start the server first.')),5000);
+        netSocket.once('connect',()=>{clearTimeout(timer);resolve()});
+        netSocket.once('connect_error',e=>{clearTimeout(timer);reject(e)});
+      });
+    }else{
+      installNetListeners();
+    }
+    const event=mode==='host'?'room:create':'room:join';
+    netSocket.emit(event,{roomCode:room,playerName:($('playerName').value||'Racer').trim().slice(0,18)},reply=>{
+      if(!reply||!reply.ok){setNetStatus(reply?.error||'Could not enter room.');return}
+      netRoom=reply.roomCode;
+      netPlayerId=reply.playerId;
+      netHostId=reply.hostId;
+      netReady=false;
+      netPhase='lobby';
+      netEnabled=true;
+      netPlayers.clear();
+
+const lobby=document.getElementById('chamNetLobby');
+if(lobby)lobby.style.display='block';
+      $('roomCode').value=netRoom;
+      setNetStatus('Connected · Room '+netRoom+' · '+reply.players+' player(s). Share this code with friends.');
+      // Ask the server for a fresh complete roster after the ack. This closes
+      // the race where a room snapshot/state packet arrives during joining.
+      netSocket.emit('room:sync');
+      // Publish our selected car and spawn state immediately; the regular
+      // update loop will keep sending fresh movement state afterward.
+      
+    });
+  }catch(e){
+    setNetStatus('Offline: '+e.message+' Use solo mode or start the server.');
+    netEnabled=false;
+  }
+}
+$('hostRoom').onclick=()=>connectRoom('host');$('joinRoom').onclick=()=>connectRoom('join');try{const ms=localStorage.getItem('chamMapScale'),ml=localStorage.getItem('chamLaps');if(ms)$('sc').value=ms;if(ml&&['1','3','5'].includes(ml))$('laps').value=ml}catch(e){}
+const upd=()=>{$('go').disabled=false};upd();
+$('go').onclick=()=>garage().catch(e=>{st.textContent='Error: '+(e.message||e);console.error(e)});
+const GN2=new Set(['area3_road_group3_wood_0','insb_road_group3_wood_0','insb_road_group2_sidewalk_0']);const GN=new Set(["Object1182_group3_ATLAS_03_0","Object1270_wood.003_0","Object1271_ATLAS_03_0","Object1272_group1_ATLAS_03_0","Object1279_group2_wood.003_0","Object1280_group1_Object1280_group1_0","Object1287_wood.003_0","Object1295_group1_sidewalk_0","Object1296_sidewalk_0","Object1297_group2_wood.001_0","Object1297_sidewalk_0","Object1298_sidewalk_0","Object1303_group2_wood.001_0","Object1309_group2_wood.001_0","Object1309_group4_Object1309_group4_0","Object1315_group3_wood.003_0","Object1316_group4_wood.001_0","Object1323_sidewalk_0","Object1325_group1_Object1325_group1_0","area3_road_group3_wood_0","insb_road_group2_sidewalk_0","insb_road_group3_wood_0"]);const HELP=/CENTER_ROUTE|_customspline|^traffic_|^shortcut|camera_customspline|^Sun_sun/,GROUND=new Set(['asphalt','insb_road','insb_road_group1','area1_road_group1','shortcut']);
+let ST={acc:18,top:75,brk:38,hnd:1.6},sel=null;
+const CARS=[['mercedes','Mercedes-AMG GT3 Red Bull',[9,8,9,9,9,6],''],
+['veilside','Mazda RX-7 Veilside',[7,8,7,8,8,9],''],
+['panspeed','Mazda RX-7 Panspeed',[8,8,8,8,8,8],'Note: front direction not verified, it may face backwards.'],
+['audi','Audi R8 V10 Spyder',[9,9,8,8,8,6],''],
+['bmw','BMW M4 Widebody',[8,8,8,8,8,8],''],
+['rb22','Red Bull RB22 (F1)',[9,9,9,9,10,4],'Formula 1 car, 5.4 m long.',5.4,-0.03246],
+['mistral','Bugatti W16 Mistral',[9,8,7,7,7,7],'',4.7,-0.00005],
+['supra_mk4','Toyota Supra MK4',[8,8,7,8,7,9],'',4.55,0.0094],
+['wraith','Rolls-Royce Wraith',[8,8,8,6,7,7],'Low-detail model with no textures.',5.3,0.00107],
+['aventador','Lamborghini Aventador SVJ Roadster',[9,9,8,8,8,7],'Very heavy model (1.27 million triangles, 78 MB): loading can be slow.',4.94,0.0493],
+['porsche','Porsche 911 GT3 R (992)',[8,8,9,9,9,6],'',4.6,0.0002]];
+
+const SL=['Top speed','Acceleration','Braking','Handling','Grip','Drifting'];
+const stOf=r=>({top:60+r[0]*2,acc:12+r[1]*.8,brk:30+r[2],hnd:1.6*r[3]/8});
+const ASSET_FILES={
+mercedes:'/models/mercedes-amg_gt3_red_bull_racing.glb',
+veilside:'/models/1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb',
+panspeed:'/models/grid_autosport_mazda_rx-7_panspeed_fd3s.glb',
+audi:'/models/2013_audi_r8_v10_spyder.glb',
+bmw:'/models/bmw_m4_widebody__www.vecarz.com.glb',
+rb22:'/models/2026_redbull_rb22.glb',
+mistral:'/models/bugatti_w16_mistral.glb',
+supra_mk4:'/models/toyota_supra_mk4.glb',
+wraith:'/models/rolls_royce_wraith.glb',
+aventador:'/models/lamborghini_aventador_svj_roadster.glb',
+porsche:'/models/2024_porsche_992_gt3_r.glb'
+};const fileOf=k=>ASSET_FILES[k]||null;
+function norm(scn,key){const piv=new T.Group();piv.add(scn);piv.rotation.y=key=='mercedes'?-Math.PI/2:0;const h=new T.Group();h.add(piv);const rm=[];scn.traverse(o=>{const mt=o.isMesh?(Array.isArray(o.material)?o.material[0]:o.material):null;if(/underlight/i.test(o.name)||(mt&&/underlight/i.test(mt.name||'')))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));h.updateMatrixWorld(true);let b=new T.Box3().setFromObject(h);const CD=CARS.find(q=>q[0]==key),SF=((CD&&CD[4])||4.5)/b.getSize(new T.Vector3()).z;piv.scale.setScalar(SF);h.updateMatrixWorld(true);b=new T.Box3().setFromObject(h);const c=b.getCenter(new T.Vector3());let by=b.min.y,lo=1e9;scn.traverse(o=>{if(!o.isMesh)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(/tyre|tire|wheel/i.test(o.name+' '+(mt&&mt.name||''))){const bb=new T.Box3().setFromObject(o);if(bb.min.y<lo)lo=bb.min.y}});if(lo<1e8)by=lo;if(CD&&CD[5]!=null)by=CD[5]*SF;piv.position.set(-c.x,-by,-c.z);h.traverse(o=>{if(o.isMesh)o.castShadow=true});return h}
+const disp=o=>o.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();for(const mt of[].concat(m.material)){for(const k in mt){const v=mt[k];if(v&&v.isTexture){if(v.image&&v.image.close)v.image.close();v.dispose()}}mt.dispose()}});
+async function garage(){
+$('menu').style.display='none';$('garage').style.display='block';
+const gv=$('gv'),gl=$('gl'),ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
+const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;gv.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color(0x0b0d12);sc.fog=new T.Fog(0x0b0d12,14,40);
+sc.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;sc.environmentIntensity=.6;
+const cam=new T.PerspectiveCamera(40,1,.1,100);
+const fl=new T.Mesh(new T.CircleGeometry(9,64),new T.MeshStandardMaterial({color:0x151a24,roughness:.35,metalness:.6}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
+const rg=new T.Mesh(new T.RingGeometry(3.4,3.5,64),new T.MeshBasicMaterial({color:0xff3b30,side:T.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.y=.01;sc.add(rg);
+const spt=new T.SpotLight(0xffffff,500,30,.5,.5);spt.position.set(4,9,5);spt.castShadow=true;sc.add(spt,new T.HemisphereLight(0xffffff,0x222233,.4));
+const size=()=>{const w=gv.clientWidth,h=gv.clientHeight;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};size();addEventListener('resize',size);
+let az=.6,el=.25,dist=8,drag=false,cur=null,idx=-1,busy=false,lx=0,ly=0;
+r.domElement.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY};addEventListener('pointerup',()=>{drag=false});
+addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-lx)*.008;el=Math.max(.02,Math.min(1.2,el+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
+r.domElement.onwheel=e=>{dist=Math.max(4,Math.min(14,dist+e.deltaY*.005))};
+gl.innerHTML='';CARS.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[1];b.disabled=!fileOf(c[0]);b.onclick=()=>show(i);gl.appendChild(b)});
+const refresh=()=>[...gl.children].forEach((b,k)=>{b.className=(k==idx?'on ':'')+(sel&&sel.i==k?'sel':'')});
+async function show(i){
+if(busy)return;const c=CARS[i],f=fileOf(c[0]);if(!f)return;busy=true;idx=i;
+$('gn').textContent=c[1];$('gs').innerHTML=SL.map((n,k)=>'<div class="bar"><span>'+n+'</span><i><b style="width:'+c[2][k]*10+'%"></b></i></div>').join('');
+$('gsel').textContent=sel&&sel.i==i?'SELECTED \u2713':'SELECT CAR';refresh();
+if(cur){sc.remove(cur);disp(cur);cur=null}
+try{const g=await ld.loadAsync(f,e=>{$('gw').textContent='Loading '+(e.total?Math.round(e.loaded/e.total*100)+'%':'')});cur=norm(g.scene,c[0]);sc.add(cur);$('gw').textContent=c[3]}catch(e){$('gw').textContent='Could not load: '+(e.message||e)}
+busy=false}
+$('gsel').onclick=()=>{if(idx<0)return;sel={i:idx,url:fileOf(CARS[idx][0])};try{localStorage.setItem('selCar',CARS[idx][0])}catch(e){}$('gsel').textContent='SELECTED \u2713';$('gdrive').disabled=false;refresh()};
+$('gdrive').disabled=true;
+$('gdrive').onclick=()=>{if(!sel)return;fc=sel.url;ST=stOf(CARS[sel.i][2]);r.setAnimationLoop(null);if(cur){sc.remove(cur);disp(cur)}r.dispose();r.forceContextLoss();r.domElement.remove();$('garage').style.display='none';start().catch(e=>{st.textContent='Error: '+(e.message||e);$('menu').style.display='flex'})};
+r.setAnimationLoop(()=>{if(!drag)az+=.004;cam.position.set(Math.sin(az)*Math.cos(el)*dist,.7+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,.7,0);r.render(sc,cam)});
+let saved=null;try{saved=localStorage.getItem('selCar')}catch(e){}
+let first=CARS.findIndex(c=>c[0]==saved&&fileOf(c[0]));if(first<0)first=CARS.findIndex(c=>fileOf(c[0]));
+if(first<0){$('gw').textContent='Car models were not found. Check that the public/models folder is present.';return}
+await show(first);if(saved&&CARS[first][0]==saved){sel={i:first,url:fileOf(saved)};$('gsel').textContent='SELECTED \u2713';$('gdrive').disabled=false;refresh()}
+}
+async function start(){
+const S=0.005;try{localStorage.setItem('chamMapScale',String(S));localStorage.setItem('chamLaps',$('laps').value)}catch(e){}$('go').disabled=true;let CL=4.5,hl=1.8,canDrive=false;
+const ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();let muted=false;
+const mgn=ac.createGain();mgn.gain.value=.6;mgn.connect(ac.destination);
+const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;const eg=ac.createGain();eg.gain.value=0;lp.connect(eg);eg.connect(mgn);
+const o1=ac.createOscillator();o1.type='sawtooth';const o2=ac.createOscillator();o2.type='square';const g2=ac.createGain();g2.gain.value=.5;o1.connect(lp);o2.connect(g2);g2.connect(lp);o1.start();o2.start();
+const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+const ns=ac.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=2;const sg=ac.createGain();sg.gain.value=0;ns.connect(bp);bp.connect(sg);sg.connect(mgn);
+const wl=ac.createBiquadFilter();wl.type='lowpass';wl.frequency.value=500;const wd=ac.createGain();wd.gain.value=0;ns.connect(wl);wl.connect(wd);wd.connect(mgn);ns.start();
+function thud(p){const t=ac.currentTime,o=ac.createOscillator();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+.25);const g=ac.createGain();g.gain.setValueAtTime(Math.min(1,p),t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(mgn);o.start(t);o.stop(t+.3);const s=ac.createBufferSource();s.buffer=nb;const g3=ac.createGain();g3.gain.setValueAtTime(Math.min(.8,p),t);g3.gain.exponentialRampToValueAtTime(.001,t+.2);s.connect(g3);g3.connect(mgn);s.start(t,0,.25)}
+let rpmV=900,gearV=1;
+function aud(){const t=ac.currentTime,v=Math.abs(car.v),th=K.has('KeyW')?1:0,st=(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0),G=[0,16,28,40,52,64,80];let g=1;while(g<6&&v>G[g])g++;gearV=g;
+rpmV=Math.max(900+th*1800,900+Math.min(1,Math.max(0,(v-G[g-1])/(G[g]-G[g-1])))*6100);const fr=rpmV/60*2;
+o1.frequency.setTargetAtTime(fr,t,.05);o2.frequency.setTargetAtTime(fr*.5,t,.05);lp.frequency.setTargetAtTime(500+th*1800+rpmV*.1,t,.08);eg.gain.setTargetAtTime(.12+.2*th,t,.08);
+}
+const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
+const L=(url,n)=>ld.loadAsync(url,e=>{st.textContent=n+' '+(e.total?Math.round(e.loaded/e.total*100)+'%':'')});
+const mg=await L(fm,'Loading permanent Chamonix map'),cg=await L(fc,'Loading selected car');
+$('menu').style.display='none';
+const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
+const sc=new T.Scene();sc.background=new T.Color(0x9ec3e6);sc.fog=new T.Fog(0x9ec3e6,400,6000);
+sc.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;sc.environmentIntensity=.5;
+const cam=new T.PerspectiveCamera(65,innerWidth/innerHeight,.3,20000);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
+sc.add(new T.HemisphereLight(0xcfe3ff,0x4a4a3a,.7));
+const sun=new T.DirectionalLight(0xfff1dd,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:700});sun.shadow.bias=-4e-4;sun.shadow.normalBias=.05;sc.add(sun,sun.target);
+let sd=new T.Vector3(.5,.8,-.4).normalize();
+const map=mg.scene;map.scale.setScalar(S);map.updateMatrixWorld(true);
+const sn=map.getObjectByName('Sun_sun');if(sn){const p=new T.Vector3();sn.getWorldPosition(p);if(p.lengthSq()>0)sd=p.normalize()}
+const gm=[],solids=[],SOLIDRE=/^(cliff|innsbruck(\.001)?|wood(\.\d+)?|ATLAS_03|Object1325|spons|ALPHA|Object\d+_group\d+)$/;
+map.traverse(o=>{let h=false;for(let p=o;p;p=p.parent)if(HELP.test(p.name)){h=true;break}
+if(h){o.visible=false;return}if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(GROUND.has(m.name)||GN2.has(o.name)))gm.push(o);if(m&&SOLIDRE.test(m.name)){o.userData.sd=m.side;if(m.transparent&&m.map&&m.map.image)o.userData.mp=m.map;solids.push(o)}});
+sc.add(map);
+// car: auto-orient (Mercedes native front is +X), auto-scale to ~4.5 m long
+const piv=new T.Group();piv.add(cg.scene);const nm=String(fc).toLowerCase();piv.rotation.y=nm.includes('mercedes')?-Math.PI/2:0;
+const hold=new T.Group();hold.add(piv);const rm=[];cg.scene.traverse(o=>{const mt=o.isMesh?(Array.isArray(o.material)?o.material[0]:o.material):null;if(/underlight/i.test(o.name)||(mt&&/underlight/i.test(mt.name||'')))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));hold.updateMatrixWorld(true);
+let b=new T.Box3().setFromObject(hold),sz=b.getSize(new T.Vector3());const CD=CARS.find(q=>nm.includes(q[0])),TLN=(CD&&CD[4])||4.5,SF=TLN/sz.z;piv.scale.setScalar(SF);CL=TLN;hl=TLN*.4;hold.updateMatrixWorld(true);
+b=new T.Box3().setFromObject(hold);const c=b.getCenter(new T.Vector3());let by=b.min.y;{let lo=1e9;cg.scene.traverse(o=>{if(!o.isMesh)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(/tyre|tire|wheel/i.test(o.name+' '+(mt&&mt.name||''))){const bb=new T.Box3().setFromObject(o);if(bb.min.y<lo)lo=bb.min.y}});if(lo<1e8)by=lo;if(CD&&CD[5]!=null)by=CD[5]*SF}piv.position.set(-c.x,-by,-c.z);hold.updateMatrixWorld(true);let eyeP=[0,(b.max.y-by)*.76,-.15];{const ub=new T.Box3();cg.scene.traverse(o=>{if(!o.isMesh)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(/steer|momo/i.test(o.name+' '+(mt&&mt.name||'')))ub.expandByObject(o)});if(!ub.isEmpty()){const sc2=ub.getCenter(new T.Vector3());eyeP=[sc2.x,sc2.y+.2,sc2.z-.5]}}
+const exP=[];{const pts=[];const EXN=nm.includes('veilside')?['Object_108']:nm.includes('panspeed')?['Object_78','Object_91']:[],vv=new T.Vector3();cg.scene.traverse(o=>{if(!o.isMesh)return;let hit=false;for(let q=o;q;q=q.parent){if(/exhaust/i.test(q.name)||EXN.includes(q.name)){hit=true;break}}if(!hit)return;const ps=o.geometry.attributes.position;for(let i=0;i<ps.count;i++){vv.fromBufferAttribute(ps,i).applyMatrix4(o.matrixWorld);pts.push([vv.x,vv.y,vv.z])}});
+for(const sg2 of[1,-1]){const sd=pts.filter(p=>p[0]*sg2>.01);if(sd.length){const n2=sd.length;exP.push([sd.reduce((s,p)=>s+p[0],0)/n2,sd.reduce((s,p)=>s+p[1],0)/n2,Math.min(...sd.map(p=>p[2]))])}}
+if(!exP.length){const bb2=new T.Box3().setFromObject(hold),hx=(bb2.max.x-bb2.min.x)/2;for(const k of(nm.includes('bmw')?[.38,.62]:[.45]))exP.push([-hx*k,.38,bb2.min.z+.03],[hx*k,.38,bb2.min.z+.03])}}
+const flM=new T.MeshBasicMaterial({color:0xff6a10,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),flC=new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+const fls=exP.map(p=>{const gr=new T.Group(),o1=new T.Mesh(new T.ConeGeometry(.08,1,10,1,true),flM),o2=new T.Mesh(new T.ConeGeometry(.045,.7,10,1,true),flC);o1.rotation.x=o2.rotation.x=-Math.PI/2;o1.position.z=-.5;o2.position.z=-.35;gr.add(o1,o2);gr.position.set(p[0],p[1],p[2]+.02);gr.visible=false;hold.add(gr);return gr});
+let fb=0,pg=1;
+function flame(dt){const th=K.has('KeyW')&&car.v>.5;if(gearV>pg&&K.has('KeyW'))fb=1;pg=gearV;fb=Math.max(0,fb-dt*3);const len=th?(.28+Math.random()*.3+fb*1.1)*(.6+Math.min(1,Math.abs(car.v)/40)*.4):(fb>0?fb*.8:0);for(const gr of fls){gr.visible=len>.05;if(gr.visible)gr.scale.set(1+Math.random()*.2,1+Math.random()*.2,len)}}
+hold.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});sc.add(hold);
+const remoteCars=new Map();
+async function buildRemoteCar(url){
+  const remoteGLTF=await ld.loadAsync(url);
+  const carDef=CARS.find(c=>ASSET_FILES[c[0]]===url);
+  if(!carDef) throw new Error('Unknown remote car model: '+url);
+  // Use the same orientation, scale and wheel-ground alignment as the local garage car.
+  const group=norm(remoteGLTF.scene,carDef[0]);
+  group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+  return group;
+}
+function updateRemoteCars(){
+  for(const [id,data] of netPlayers){
+    if(id===netPlayerId)continue;
+    const url=String(data.car||'').trim();
+    console.log('REMOTE PLAYER:', id, 'CAR:', url, 'POSITION:', data.x, data.y, data.z);
+    if(!url.startsWith('/models/'))continue;
+    let entry=remoteCars.get(id);
+    if(!entry||entry.url!==url){
+      if(entry&&entry.obj){sc.remove(entry.obj);disp(entry.obj)}
+      entry={url,obj:null,loading:true,positioned:false};
+      remoteCars.set(id,entry);
+      buildRemoteCar(url).then(obj=>{
+        const current=remoteCars.get(id);
+        if(!current||current.url!==url){disp(obj);return}
+        current.obj=obj;
+        current.loading=false;
+        const latest=netPlayers.get(id);
+        if(latest){
+          obj.position.set(
+            Number.isFinite(latest.x)?latest.x:0,
+            Number.isFinite(latest.y)?latest.y:0,
+            Number.isFinite(latest.z)?latest.z:0
+          );
+          obj.rotation.y=Number.isFinite(latest.yaw)?latest.yaw:0;
+          current.positioned=true;
+        }
+        obj.visible=true;
+        sc.add(obj);
+      }).catch(err=>{
+        const current=remoteCars.get(id);
+        if(current&&current.url===url)current.loading=false;
+        console.warn('Could not load remote car',url,err);
+      });
+    }
+    if(entry.obj){
+      const target=new T.Vector3(
+        Number.isFinite(data.x)?data.x:entry.obj.position.x,
+        Number.isFinite(data.y)?data.y:entry.obj.position.y,
+        Number.isFinite(data.z)?data.z:entry.obj.position.z
+      );
+      if(!entry.positioned){
+        entry.obj.position.copy(target);
+        entry.positioned=true;
+      }else{
+        entry.obj.position.lerp(target,.55);
+      }
+      entry.obj.rotation.y=Number.isFinite(data.yaw)?data.yaw:0;
+      entry.obj.visible=true;
+    }
+  }
+  for(const [id,entry] of remoteCars){
+    if(!netPlayers.has(id)){
+      if(entry.obj){sc.remove(entry.obj);disp(entry.obj)}
+      remoteCars.delete(id);
+    }
+  }
+}
+const dbg={hit:false,why:''};let wallsOn=true;const dv=document.createElement('div');dv.style.cssText='position:fixed;left:16px;top:10px;font:12px monospace;opacity:.85;white-space:pre';document.body.appendChild(dv);
+const car={p:new T.Vector3(),yaw:0,v:0,q:new T.Quaternion()};
+const rc=new T.Raycaster(),DN=new T.Vector3(0,-1,0),O=new T.Vector3();
+const gy=(x,z,y)=>{rc.set(O.set(x,y,z),DN);rc.far=500;const h=rc.intersectObjects(gm,false);return h.length?h[0].point.y:null};
+const reset=()=>{
+snaps.length=0;bt=0;
+car.yaw=GRID.h;
+car.p.set(GRID.pos[0]*S,0,GRID.pos[2]*S);
+if(netEnabled&&netPlayerId){
+  // Keep the starting grid tight to the road centre so cars do not spawn
+  // on the valley edge. Two cars per row; later rows line up behind.
+  const ids=[String(netPlayerId),...Array.from(netPlayers.keys()).map(String)].sort();
+  const slot=Math.max(0,ids.indexOf(String(netPlayerId)));
+  const lane=(slot%2===0?-1:1)*1.35;
+  const row=Math.floor(slot/2)*5.2;
+  const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw);
+  const lx=Math.cos(car.yaw),lz=-Math.sin(car.yaw);
+  car.p.x+=lx*lane-fx*row;
+  car.p.z+=lz*lane-fz*row;
+}
+car.v=0;
+// Sample the ground directly below the spawn point. If the lane offset
+// lands off the drivable surface, retry at the road centre.
+let g0=gy(car.p.x,car.p.z,6000*S+300);
+if(g0==null&&netEnabled){
+  car.p.x=GRID.pos[0]*S;
+  car.p.z=GRID.pos[2]*S;
+  g0=gy(car.p.x,car.p.z,6000*S+300);
+}
+dbg.hit=g0!=null;car.p.y=g0??-92*S
+};
+const rl=new T.Line(new T.BufferGeometry().setFromPoints([...ROUTE,ROUTE[0]].map(p=>new T.Vector3(p[0]*S,p[1]*S+1,p[2]*S))),new T.LineBasicMaterial({color:0xff3b30}));rl.visible=false;rl.frustumCulled=false;sc.add(rl);
+const K=new Set();let cm=1;
+addEventListener('keydown',e=>{K.add(e.code);if(e.code=='KeyR')respawn();if(e.code=='KeyL')rl.visible=!rl.visible;if(e.code=='KeyC')cm=(cm+1)%4;if(e.code=='KeyM'){muted=!muted;mgn.gain.value=muted?0:.6}if(e.code=='KeyN')wallsOn=!wallsOn;});addEventListener('keyup',e=>K.delete(e.code));
+const f=new T.Vector3(),l=new T.Vector3(),n=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),P=[0,1,2,3].map(()=>new T.Vector3()),M=new T.Matrix4(),Q=new T.Quaternion();
+const hw=1,HD=new T.Vector3(),NN=new T.Vector3();
+const AL=new Map();let bt=0,snT=0;const snaps=[];
+function opaque(h){const mp=h.object.userData.mp;if(!mp||!h.uv)return true;try{let c=AL.get(mp);if(!c){const im=mp.image,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);c={d:cx.getImageData(0,0,cv.width,cv.height).data,w:cv.width,h:cv.height};AL.set(mp,c)}
+const u=(h.uv.x%1+1)%1,v=(h.uv.y%1+1)%1;return c.d[(Math.min(c.h-1,(v*c.h)|0)*c.w+Math.min(c.w-1,(u*c.w)|0))*4+3]>128}catch(e){return true}}
+function blocked2(pp,dt){let gh=null,nh=0;for(const[a,b2]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){O.set(car.p.x+f.x*a+l.x*b2,pp.y+.9,car.p.z+f.z*a+l.z*b2);rc.set(O,DN);rc.far=3;const h=rc.intersectObjects(gm,false)[0];if(h&&h.face){if(!gh)gh=h;nh++}}
+if(!gh||nh<3){dbg.why='no road under car';return true}NN.copy(gh.face.normal).transformDirection(gh.object.matrixWorld);if(Math.abs(NN.y)<.8){dbg.why='slope too steep';return true}
+const dir=car.v>=0?1:-1;for(const s of[-hw,0,hw]){O.set(pp.x+l.x*s,pp.y+.75,pp.z+l.z*s);HD.set(f.x*dir,0,f.z*dir);rc.set(O,HD);rc.far=CL/2+.05+Math.abs(car.v)*dt;
+for(const h of rc.intersectObjects(solids,false)){if(!opaque(h))continue;if(h.face){NN.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(Math.abs(NN.y)<.7&&Math.abs(NN.x*f.x+NN.z*f.z)>.35){if(!wallsOn)break;dbg.why=(h.object.material.name||'?')+' / '+h.object.name;return true}}break}}return false}
+function blocked(pp,dt){const g=gy(car.p.x,car.p.z,pp.y+1.5);if(g==null||g-pp.y>.7)return true;
+const dir=car.v>=0?1:-1;let res=false;for(const o of solids)(Array.isArray(o.material)?o.material[0]:o.material).side=T.DoubleSide;for(const s of[-hw,0,hw]){O.set(pp.x+l.x*s,pp.y+.75,pp.z+l.z*s);HD.set(f.x*dir,0,f.z*dir);rc.set(O,HD);rc.far=CL/2+.05+Math.abs(car.v)*dt;
+const h=rc.intersectObjects(solids,false)[0];if(h&&h.face){NN.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(Math.abs(NN.y)<.7){res=true;break}}}for(const o of solids)(Array.isArray(o.material)?o.material[0]:o.material).side=o.userData.sd;return res}
+function step(dt){const th=canDrive?(K.has('KeyW')?1:0)-(K.has('KeyS')?1:0):0,stv=canDrive?(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0):0;
+if(th>0)car.v+=ST.acc*dt*(1-Math.max(0,car.v)/ST.top);else if(th<0)car.v-=(car.v>0?ST.brk:8)*dt;car.v-=car.v*.15*dt;{const sl=(P[0].y-P[1].y)/Math.max(.5,hl*2);car.v-=9.81*sl*.7*dt;if(!th&&car.v!==0){const dd=Math.min(Math.abs(car.v),(3+Math.abs(car.v)*.05)*dt);car.v-=Math.sign(car.v)*dd}}if(!th&&Math.abs(car.v)<.2)car.v=0;
+car.yaw+=stv*(ST.hnd/(1+Math.abs(car.v)*.045))*dt*Math.sign(car.v);
+f.set(Math.sin(car.yaw),0,Math.cos(car.yaw));l.set(Math.cos(car.yaw),0,-Math.sin(car.yaw));const pp=car.p.clone();car.p.addScaledVector(f,car.v*dt);let playerHit=false;if(netEnabled){
+  const myForward={x:Math.sin(car.yaw),z:Math.cos(car.yaw)};
+  const mySide={x:Math.cos(car.yaw),z:-Math.sin(car.yaw)};
+  const halfLength=2.45,halfWidth=1.28;
+  for(const [otherId,other] of netPlayers){
+    if(!Number.isFinite(other.x)||!Number.isFinite(other.z))continue;
+    if(Number.isFinite(other.y)&&Math.abs(car.p.y-other.y)>2.2)continue;
+    const dx=car.p.x-other.x,dz=car.p.z-other.z;
+    const otherYaw=Number(other.yaw)||0;
+    const of={x:Math.sin(otherYaw),z:Math.cos(otherYaw)};
+    const os={x:Math.cos(otherYaw),z:-Math.sin(otherYaw)};
+    const axes=[myForward,mySide,of,os];
+    let minOverlap=Infinity,bestX=0,bestZ=0,collides=true;
+    for(const axis of axes){
+      const aRadius=halfLength*Math.abs(myForward.x*axis.x+myForward.z*axis.z)+halfWidth*Math.abs(mySide.x*axis.x+mySide.z*axis.z);
+      const bRadius=halfLength*Math.abs(of.x*axis.x+of.z*axis.z)+halfWidth*Math.abs(os.x*axis.x+os.z*axis.z);
+      const signed=dx*axis.x+dz*axis.z;
+      const overlap=aRadius+bRadius-Math.abs(signed);
+      if(overlap<=0){collides=false;break;}
+      if(overlap<minOverlap){
+        minOverlap=overlap;
+        const sign=signed>=0?1:-1;
+        bestX=axis.x*sign;bestZ=axis.z*sign;
+      }
+    }
+    if(collides){
+      // Push the local car clear of the opponent, with a small safety gap.
+      car.p.x+=bestX*(minOverlap+.16);
+      car.p.z+=bestZ*(minOverlap+.16);
+      // Remove velocity into the other car and add a noticeable impact bounce.
+      const forwardDot=myForward.x*bestX+myForward.z*bestZ;
+      const into=car.v*forwardDot;
+      if(into<0)car.v-=1.75*into*forwardDot;
+      car.v*=.82;
+      if(Math.abs(car.v)<1.2)car.v=0;
+      playerHit=true;
+      break;
+    }
+  }
+}
+if(playerHit){thud(Math.min(1,Math.max(.25,Math.abs(car.v)/22)));bt=0;}else if(blocked2(pp,dt)){car.p.copy(pp);bt+=dt;if(Math.abs(car.v)>3){thud(Math.min(1,Math.abs(car.v)/25));car.v=-car.v*.15}else car.v=0;if(bt>1.2&&snaps.length&&(K.has('KeyW')||K.has('KeyS'))){const s0=snaps[0];car.p.copy(s0.p);car.yaw=s0.yaw;car.v=0;bt=0;dbg.why='auto-unstuck (moved back)'}}else{bt=0;snT+=dt;if(snT>.5){snT=0;snaps.push({p:car.p.clone(),yaw:car.yaw});if(snaps.length>5)snaps.shift()}}
+let ys=0;[[hl,0],[-hl,0],[0,hw],[0,-hw]].forEach(([a,b],i)=>{const x=car.p.x+f.x*a+l.x*b,z=car.p.z+f.z*a+l.z*b,g=gy(x,z,car.p.y+1.5)??car.p.y;P[i].set(x,g,z);ys+=g});
+{const gc=gy(car.p.x,car.p.z,car.p.y+1.5);car.p.y=Math.max(ys/4,gc??-1e9)+.03}
+Y.copy(P[0]).sub(P[1]);Z.copy(P[2]).sub(P[3]);n.crossVectors(Y,Z).normalize();if(n.y<0)n.negate();Y.copy(n);
+Z.copy(f).addScaledVector(Y,-f.dot(Y)).normalize();X.crossVectors(Y,Z).normalize();M.makeBasis(X,Y,Z);Q.setFromRotationMatrix(M);car.q.slerp(Q,Math.min(1,dt*30));
+hold.position.copy(car.p);hold.quaternion.copy(car.q)}
+const cp=new T.Vector3(),ct=new T.Vector3(),CAMS=[[4.6,1.7],[5.8,2.1],[0,1.3,1.0],eyeP];let camOff=null;
+function camUp(dt,snap){f.set(Math.sin(car.yaw),0,Math.cos(car.yaw));
+cam.near=cm>=2?.08:.3;if(cm>=2){const lo=CAMS[cm];cam.position.copy(hold.localToWorld(cp.set(lo[0],lo[1],lo[2])));cam.lookAt(hold.localToWorld(ct.set(lo[0],lo[1]-.9,20)))}
+else{const cc=CAMS[cm];cp.copy(car.p).addScaledVector(f,-(cc[0]+Math.max(0,car.v)*.008));cp.y+=cc[1];{if(snap||!camOff)camOff=cp.clone().sub(car.p);else camOff.lerp(cp.clone().sub(car.p),1-Math.exp(-8*dt));cam.position.copy(car.p).add(camOff)}ct.copy(car.p).addScaledVector(f,4);ct.y+=1.1;cam.lookAt(ct)}
+const tf=cm==3?78:65+Math.min(6,Math.max(0,car.v)*.08);cam.fov+=(tf-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
+
+const NL=+$('laps').value||3,nR=ROUTE.length,cps=[];
+/* Place race checkpoints approximately every 1 km along the scaled route. */
+let sinceCP=0;
+for(let i=0;i<nR;i++){
+  const a=ROUTE[i],b=ROUTE[(i+1)%nR],dx=b[0]-a[0],dz=b[2]-a[2];
+  const seg=Math.hypot(dx,dz)*S;
+  if(i===0||sinceCP>=1000){
+    const next=ROUTE[(i+1)%nR],tx=next[0]-a[0],tz=next[2]-a[2],tl=Math.hypot(tx,tz)||1;
+    cps.push({x:a[0]*S,y:a[1]*S,z:a[2]*S,tx:tx/tl,tz:tz/tl});
+    sinceCP=0;
+  }
+  sinceCP+=seg;
+}
+const GWm=2600*S,gate=new T.Group(),gm2=new T.MeshBasicMaterial({color:0x2dff6a,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
+const gpl=new T.Mesh(new T.PlaneGeometry(GWm*2,7),gm2);gpl.position.y=3.5;gate.add(gpl);
+for(const sx of[-1,1]){const p=new T.Mesh(new T.CylinderGeometry(.25,.25,8,8),new T.MeshBasicMaterial({color:0xffffff}));p.position.set(sx*GWm,4,0);gate.add(p)}
+sc.add(gate);
+const R2={st:'waiting',cd:0,t:0,lt:0,lap:1,next:0,first:true,best:null,laps:[]};
+let pb=null;const pbk='pb:'+(CD?CD[0]:'car');try{pb=JSON.parse(localStorage.getItem(pbk)||'null')}catch(e){}
+const fmt=t=>t==null?'--:--.---':Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0');
+const beep=(f,d)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(mgn);o.start();o.stop(ac.currentTime+d)};
+function place(){const c=cps[R2.next];gate.position.set(c.x,gy(c.x,c.z,c.y+4)??c.y,c.z);gate.rotation.y=Math.atan2(c.tx,c.tz);gm2.color.set(R2.next==0?0xffffff:0x2dff6a)}
+function startRace(){
+  reset();
+
+  // Synchronize the previous position with the new starting position.
+  pp2.copy(car.p);
+
+  Object.assign(R2,{
+    st:'run',
+    cd:0,
+    t:0,
+    lt:0,
+    lap:1,
+    next:0,
+    first:true,
+    best:null,
+    laps:[]
+  });
+
+  canDrive=true;
+
+  $('res').style.display='none';
+  $('rh').style.display=
+    $('mm').style.display=
+    $('nav').style.display='block';
+
+  $('cd').textContent='GO!';
+
+  setTimeout(()=>{
+    if(R2.st==='run')$('cd').textContent='';
+  },900);
+
+  place();
+}
+netStartRaceHandler=startRace;
+
+if(netRaceStartPending){
+  netRaceStartPending=false;
+  startRace();
+}
+function respawn(){if(R2.st=='cd'||R2.first){reset();return}const c=cps[(R2.next-1+cps.length)%cps.length];car.p.set(c.x,c.y,c.z);car.yaw=Math.atan2(c.tx,c.tz);car.v=0;car.p.y=gy(c.x,c.z,c.y+4)??c.y;snaps.length=0;bt=0}
+function crossed(c,p0,p1){const d0=(p0.x-c.x)*c.tx+(p0.z-c.z)*c.tz,d1=(p1.x-c.x)*c.tx+(p1.z-c.z)*c.tz;if(d0<0&&d1>=0){const t=d0/(d0-d1),lx=p0.x+(p1.x-p0.x)*t-c.x,lz=p0.z+(p1.z-p0.z)*t-c.z;return Math.abs(-lx*c.tz+lz*c.tx)<GWm*1.3}return false}
+function finish(){
+  R2.st='done';
+  canDrive=false;
+  car.v=0;
+
+  // Notify the multiplayer server that this player finished.
+  if(netEnabled&&netSocket&&netSocket.connected){
+    netSocket.emit('race:finish',{},reply=>{
+      if(!reply||!reply.ok){
+        console.warn('Finish report failed:',reply?.error);
+      }
+    });
+  }
+
+  const tot=R2.t;let nb='';if(!pb||tot<pb.race){pb=Object.assign({},pb,{race:tot});nb=' (new record)'}if(!pb.lap||R2.best<pb.lap)pb.lap=R2.best;try{localStorage.setItem(pbk,JSON.stringify(pb))}catch(e){}
+$('res').innerHTML='<h2 style="margin:0">RACE FINISHED</h2><div>Total time: <b>'+fmt(tot)+'</b>'+nb+'</div><div>Best lap: <b>'+fmt(R2.best)+'</b></div><div style="font-size:13px;opacity:.8">'+R2.laps.map((t,i)=>'Lap '+(i+1)+': '+fmt(t)).join('<br>')+'</div><div style="font-size:12px;opacity:.7">Personal best: race '+fmt(pb.race)+', lap '+fmt(pb.lap)+'</div><button id="rr">RESTART RACE</button><button id="rm">CHANGE CAR / MAP</button>';$('res').style.display='grid';$('rr').onclick=startRace;$('rm').onclick=()=>location.reload()}
+const mm=$('mm'),mcx=mm.getContext('2d');let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(const p of ROUTE){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mnz=Math.min(mnz,p[2]);mxz=Math.max(mxz,p[2])}
+const msc=160/Math.max(mxx-mnx,mxz-mnz),mpt=(x,z)=>[10+(x/S-mnx)*msc,10+(z/S-mnz)*msc];
+function drawMap(){mcx.clearRect(0,0,180,180);mcx.strokeStyle='#8a93a6';mcx.lineWidth=3;mcx.beginPath();ROUTE.forEach((p,i)=>{const q=mpt(p[0]*S,p[2]*S);i?mcx.lineTo(q[0],q[1]):mcx.moveTo(q[0],q[1])});mcx.closePath();mcx.stroke();
+const c=cps[R2.next],a=mpt(c.x,c.z);mcx.fillStyle='#2dff6a';mcx.beginPath();mcx.arc(a[0],a[1],4,0,7);mcx.fill();const b=mpt(car.p.x,car.p.z);mcx.fillStyle='#ff3b30';mcx.beginPath();mcx.arc(b[0],b[1],5,0,7);mcx.fill()}
+let pp2=car.p.clone();
+function raceTick(dt){
+if(R2.st=='cd'){const t0=R2.cd;R2.cd-=dt;if(Math.ceil(t0)!==Math.ceil(R2.cd)){if(R2.cd>0)beep(440,.15);else beep(880,.5)}
+$('cd').textContent=R2.cd>3?'':R2.cd>0?String(Math.ceil(R2.cd)):'GO!';
+if(R2.cd<=0){R2.st='run';canDrive=true;setTimeout(()=>{$('cd').textContent=''},900)}}
+else if(R2.st=='run'){R2.t+=dt;R2.lt+=dt;const c=cps[R2.next];
+if(crossed(c,pp2,car.p)){beep(660,.1);
+if(R2.next==0){if(R2.first){R2.first=false;R2.lt=0}else{R2.laps.push(R2.lt);R2.best=R2.best==null?R2.lt:Math.min(R2.best,R2.lt);R2.lt=0;if(R2.lap>=NL){finish();pp2.copy(car.p);return}R2.lap++}}
+R2.next=(R2.next+1)%cps.length;place()}}
+pp2.copy(car.p);
+$('rh').textContent='LAP '+Math.min(R2.lap,NL)+'/'+NL+'   TIME '+fmt(R2.t)+'   LAP TIME '+fmt(R2.lt)+'   BEST '+fmt(R2.best)+'   CP '+R2.next+'/'+cps.length;
+const c2=cps[R2.next],dx=c2.x-car.p.x,dz=c2.z-car.p.z,fx=Math.sin(car.yaw),fz=Math.cos(car.yaw),ang=Math.atan2(dx*fz*-1+dz*fx*-1*-1,dx*fx+dz*fz);
+$('arw').style.transform='rotate('+(-Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*fx+dz*fz))+'rad)';$('ad').textContent=Math.round(Math.hypot(dx,dz))+' m to '+(R2.next==0?'start/finish':'checkpoint');void ang;
+drawMap()}
+reset();step(0);camUp(0,true);const ck=new T.Clock();let netSendTimer=0;
+
+r.setAnimationLoop(()=>{
+  const dt=Math.min(ck.getDelta(),.05);
+
+  step(dt);
+  raceTick(dt);
+  camUp(dt);
+
+  netSendTimer+=dt;
+
+  if(netEnabled&&netSocket&&netSocket.connected&&netSendTimer>=.066){
+    netSendTimer=0;
+
+    netSocket.emit('player:update',{
+      x:car.p.x,
+      y:car.p.y,
+      z:car.p.z,
+      yaw:car.yaw,
+      speed:car.v,
+      lap:R2.lap,
+      checkpoint:R2.next,
+      car:nm
+    });
+  }
+
+  updateRemoteCars();
+
+  sun.target.position.copy(car.p);
+  sun.position.copy(car.p).addScaledVector(sd,300);
+
+  aud();
+  flame(dt);
+
+  $('sp').textContent=Math.round(Math.abs(car.v)*3.6);
+
+  dv.textContent=
+    'ground meshes: '+gm.length+
+    ' | spawn ground hit: '+dbg.hit+
+    '\npos '+car.p.x.toFixed(0)+
+    ', '+car.p.y.toFixed(1)+
+    ', '+car.p.z.toFixed(0)+
+    ' | scale '+S+
+    ' | camera: '+['chase','far chase','hood','cockpit'][cm]+' (C)'+
+    ' | gear '+gearV+
+    ' | rpm '+Math.round(rpmV/50)*50+
+    ' | M mute | N walls:'+(wallsOn?'on':'off')+
+    (dbg.why?'\nlast block: '+dbg.why:'');
+
+  r.render(sc,cam);
+});
+
+// Tell the server that this player's map, car and racing scene
+// are completely loaded and ready for the synchronized countdown.
+if(netEnabled&&netSocket&&netSocket.connected){
+  netSocket.emit('race:loaded',{},reply=>{
+    if(!reply||!reply.ok){
+      setNetStatus(reply?.error||'Could not confirm race loading.');
+    }else{
+      setNetStatus('Your racing scene is loaded. Waiting for other players...');
+    }
+  });
+}
+}
+
+</script></body></html>

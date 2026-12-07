@@ -1,0 +1,9 @@
+{
+  "name": "chamonix-racing-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Socket.IO room server for Chamonix Racing",
+  "main": "server.js",
+  "scripts": {"start": "node server.js"},
+  "dependencies": {"express": "^4.21.2", "socket.io": "^4.8.1"}
+}
