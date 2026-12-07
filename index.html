@@ -437,13 +437,15 @@ row.textContent=
 async function connectRoom(mode){
   const room=($('roomCode').value||'CHAMONIX').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8);
   if(!room&&mode==='join'){setNetStatus('Enter a room code first.');return}
-  setNetStatus('Connecting to local multiplayer server...');
+  setNetStatus('Connecting to online multiplayer server...');
   try{
     if(!netSocket){
-      netSocket=io('http://localhost:3000',{transports:['websocket','polling']});
+      netSocket=io('https://chamonix-racing.onrender.com',{
+       transports:['websocket','polling']
+        });
       installNetListeners();
       await new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>reject(new Error('Server did not respond. Start the server first.')),5000);
+        const timer=setTimeout(()=>reject(new Error('Online server is taking too long to respond. Please try again.')),60000);
         netSocket.once('connect',()=>{clearTimeout(timer);resolve()});
         netSocket.once('connect_error',e=>{clearTimeout(timer);reject(e)});
       });
@@ -473,7 +475,7 @@ if(lobby)lobby.style.display='block';
       
     });
   }catch(e){
-    setNetStatus('Offline: '+e.message+' Use solo mode or start the server.');
+    setNetStatus('Online connection failed: '+e.message+' Please try again.');
     netEnabled=false;
   }
 }
