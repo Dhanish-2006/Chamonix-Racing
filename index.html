@@ -31,9 +31,15 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
   #mobileGasZone {
     width: 50%;
     height: 100%;
-    pointer-events: auto;
+    pointer-events: none;
     touch-action: none;
     background: transparent;
+  }
+
+  /* Touch controls receive input only while the race is active. */
+  #mobileTouchZones.active #mobileBrakeZone,
+  #mobileTouchZones.active #mobileGasZone {
+    pointer-events: auto;
   }
 
   #help {
@@ -778,6 +784,7 @@ let cm=1;
 
 let mobileTiltEnabled = false;
 let tiltCenter = 0;
+let tiltCalibrated = false;
 
 async function enableMobileTilt() {
   if (mobileTiltEnabled) return;
@@ -794,6 +801,12 @@ async function enableMobileTilt() {
 
     window.addEventListener('deviceorientation', event => {
       if (event.gamma === null || !canDrive) return;
+
+      // Use the phone's first level reading as the neutral steering position.
+      if (!tiltCalibrated) {
+        tiltCenter = event.gamma;
+        tiltCalibrated = true;
+      }
 
       const tilt = event.gamma - tiltCenter;
 
@@ -819,6 +832,7 @@ function setupMobileControls() {
   function hold(button, key) {
     button.addEventListener('pointerdown', event => {
       event.preventDefault();
+      try { button.setPointerCapture(event.pointerId); } catch (error) {}
       K.add(key);
       enableMobileTilt();
     });
@@ -829,7 +843,7 @@ function setupMobileControls() {
 
     button.addEventListener('pointerup', release);
     button.addEventListener('pointercancel', release);
-    button.addEventListener('pointerleave', release);
+    button.addEventListener('lostpointercapture', release);
   }
 
   hold(brake, 'KeyS');
@@ -850,7 +864,10 @@ for(const h of rc.intersectObjects(solids,false)){if(!opaque(h))continue;if(h.fa
 function blocked(pp,dt){const g=gy(car.p.x,car.p.z,pp.y+1.5);if(g==null||g-pp.y>.7)return true;
 const dir=car.v>=0?1:-1;let res=false;for(const o of solids)(Array.isArray(o.material)?o.material[0]:o.material).side=T.DoubleSide;for(const s of[-hw,0,hw]){O.set(pp.x+l.x*s,pp.y+.75,pp.z+l.z*s);HD.set(f.x*dir,0,f.z*dir);rc.set(O,HD);rc.far=CL/2+.05+Math.abs(car.v)*dt;
 const h=rc.intersectObjects(solids,false)[0];if(h&&h.face){NN.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(Math.abs(NN.y)<.7){res=true;break}}}for(const o of solids)(Array.isArray(o.material)?o.material[0]:o.material).side=o.userData.sd;return res}
-function step(dt){const th=canDrive?(K.has('KeyW')?1:0)-(K.has('KeyS')?1:0):0,stv=canDrive?(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0):0;
+function step(dt){
+const mobileZones=$('mobileTouchZones');
+if(mobileZones)mobileZones.classList.toggle('active',!!canDrive);
+const th=canDrive?(K.has('KeyW')?1:0)-(K.has('KeyS')?1:0):0,stv=canDrive?(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0):0;
 if(th>0)car.v+=ST.acc*dt*(1-Math.max(0,car.v)/ST.top);else if(th<0)car.v-=(car.v>0?ST.brk:8)*dt;car.v-=car.v*.15*dt;{const sl=(P[0].y-P[1].y)/Math.max(.5,hl*2);car.v-=9.81*sl*.7*dt;if(!th&&car.v!==0){const dd=Math.min(Math.abs(car.v),(3+Math.abs(car.v)*.05)*dt);car.v-=Math.sign(car.v)*dd}}if(!th&&Math.abs(car.v)<.2)car.v=0;
 car.yaw+=stv*(ST.hnd/(1+Math.abs(car.v)*.045))*dt*Math.sign(car.v);
 f.set(Math.sin(car.yaw),0,Math.cos(car.yaw));l.set(Math.cos(car.yaw),0,-Math.sin(car.yaw));const pp=car.p.clone();car.p.addScaledVector(f,car.v*dt);let playerHit=false;if(netEnabled){
