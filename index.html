@@ -10,65 +10,46 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
 #cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:800;pointer-events:none;text-shadow:0 4px 24px #000}
 #res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#151a24ee;padding:24px;border-radius:14px;min-width:300px;gap:8px;z-index:7}
 /* MOBILE RACING CONTROLS */
-#mobileControls {
+/* INVISIBLE MOBILE TOUCH CONTROLS */
+
+/* INVISIBLE MOBILE TOUCH CONTROLS */
+
+#mobileTouchZones {
   display: none;
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 99999;
-  padding: 12px 18px calc(15px + env(safe-area-inset-bottom));
-  justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
-  box-sizing: border-box;
 }
 
-.mobile-steering,
-.mobile-actions {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  pointer-events: auto;
+@media (pointer: coarse) {
+  #mobileTouchZones {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  #mobileBrakeZone,
+  #mobileGasZone {
+    width: 50%;
+    height: 100%;
+    pointer-events: auto;
+    touch-action: none;
+    background: transparent;
+  }
+
+  #help {
+    display: none !important;
+  }
+
+  #mobileControls {
+    display: none !important;
+  }
+
+  #garage #gp {
+    max-width: 48vw;
+  }
 }
 
-.driveBtn {
-  width: 65px;
-  height: 65px;
-  border: 1px solid rgba(255,255,255,.4);
-  border-radius: 18px;
-  background: rgba(20,25,35,.78);
-  color: white;
-  font-size: 23px;
-  font-weight: 900;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  backdrop-filter: blur(8px);
-}
-
-.driveBtn:active {
-  background: rgba(255,60,45,.85);
-  transform: scale(.94);
-}
-
-.smallBtn {
-  width: 52px;
-  height: 52px;
-  font-size: 13px;
-}
-
-.brakeBtn {
-  width: 72px;
-  height: 58px;
-  font-size: 12px;
-  background: rgba(180,45,35,.8);
-}
-
-.gasBtn {
-  width: 90px;
-  height: 76px;
-  font-size: 13px;
-  background: rgba(20,145,75,.85);
-}
+/* PORTRAIT ROTATION MESSAGE */
 
 #rotateMessage {
   display: none;
@@ -87,29 +68,12 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
   margin-bottom: 8px;
 }
 
-@media (pointer: coarse) {
-  #mobileControls {
-    display: flex;
-  }
-
-  #help {
-    display: none !important;
-  }
-
-  #mobileControls button {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  #garage #gp {
-    max-width: 48vw;
-  }
-}
-
 @media (pointer: coarse) and (orientation: portrait) {
   #rotateMessage {
     display: flex;
   }
 }
+
 
 </style></head><body>
 <div id="menu"><div class="card"><h1>Chamonix Racing – Preview</h1>
@@ -121,17 +85,10 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
 <div id="garage" style="display:none"><div id="gv"></div><div id="gp"><h2 id="gn">Garage</h2><span class="free">FREE</span><div id="gs"></div><div id="gw" style="font-size:12px;opacity:.75;min-height:1.2em"></div><button id="gsel">SELECT CAR</button><button id="gdrive" disabled>DRIVE SELECTED CAR</button><div style="font-size:11px;opacity:.6">Drag to rotate, wheel to zoom. All cars are free. Stats are configured values and set top speed, acceleration, braking and handling in the test driver.</div></div><div id="gl"></div></div>
 <div id="rh"></div><canvas id="mm" width="180" height="180"></canvas><div id="nav"><div id="arw">▲</div><div id="ad"></div></div><div id="cd"></div><div id="res" style="display:none"></div>
 <!-- MOBILE DRIVING CONTROLS -->
-<div id="mobileControls">
-  <div class="mobile-steering">
-    <button id="mobileLeft" class="driveBtn">◀</button>
-    <button id="mobileRight" class="driveBtn">▶</button>
-  </div>
-
-  <div class="mobile-actions">
-    <button id="mobileCamera" class="driveBtn smallBtn">CAM</button>
-    <button id="mobileBrake" class="driveBtn brakeBtn">BRAKE</button>
-    <button id="mobileGas" class="driveBtn gasBtn">ACCELERATE</button>
-  </div>
+<!-- INVISIBLE MOBILE TOUCH CONTROLS -->
+<div id="mobileTouchZones">
+  <div id="mobileBrakeZone"></div>
+  <div id="mobileGasZone"></div>
 </div>
 
 <div id="rotateMessage">
@@ -817,42 +774,66 @@ const K=new Set();
 let cm=1;
 
 // MOBILE TOUCH CONTROLS
-function setupMobileControls(){
-  const controls=[
-    ['mobileLeft','KeyA'],
-    ['mobileRight','KeyD'],
-    ['mobileGas','KeyW'],
-    ['mobileBrake','KeyS']
-  ];
+// INVISIBLE MOBILE CONTROLS + TILT STEERING
 
-  controls.forEach(([id,key])=>{
-    const btn=document.getElementById(id);
-    if(!btn)return;
+let mobileTiltEnabled = false;
+let tiltCenter = 0;
 
-    function release(){
-      K.delete(key);
-      btn.classList.remove('pressed');
+async function enableMobileTilt() {
+  if (mobileTiltEnabled) return;
+
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const permission = await DeviceOrientationEvent.requestPermission();
+      if (permission !== 'granted') {
+        alert('Motion permission is required for tilt steering.');
+        return;
+      }
     }
 
-    btn.addEventListener('pointerdown',e=>{
-      e.preventDefault();
-      K.add(key);
-      btn.classList.add('pressed');
-      btn.setPointerCapture(e.pointerId);
+    window.addEventListener('deviceorientation', event => {
+      if (event.gamma === null || !canDrive) return;
+
+      const tilt = event.gamma - tiltCenter;
+
+      K.delete('KeyA');
+      K.delete('KeyD');
+
+      if (tilt < -7) K.add('KeyA');
+      if (tilt > 7) K.add('KeyD');
     });
 
-    btn.addEventListener('pointerup',release);
-    btn.addEventListener('pointercancel',release);
-    btn.addEventListener('lostpointercapture',release);
-  });
-
-  const camera=document.getElementById('mobileCamera');
-
-  if(camera){
-    camera.addEventListener('click',()=>{
-      cm=(cm+1)%4;
-    });
+    mobileTiltEnabled = true;
+  } catch (error) {
+    alert('Could not enable motion controls. Please check browser permissions.');
   }
+}
+
+function setupMobileControls() {
+  const brake = document.getElementById('mobileBrakeZone');
+  const gas = document.getElementById('mobileGasZone');
+
+  if (!brake || !gas) return;
+
+  function hold(button, key) {
+    button.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      K.add(key);
+      enableMobileTilt();
+    });
+
+    function release() {
+      K.delete(key);
+    }
+
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('pointerleave', release);
+  }
+
+  hold(brake, 'KeyS');
+  hold(gas, 'KeyW');
 }
 
 setupMobileControls();
