@@ -79,9 +79,24 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
     display: flex;
   }
 }
+#menu{overflow:auto;align-items:flex-start;justify-content:flex-start}
+.card{margin:auto}
+#gv canvas{touch-action:none}
+#gp{max-height:calc(100% - 90px);overflow:auto}
+@media (pointer:coarse){#gl{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#gl button{flex:0 0 auto}}
 
 
 </style></head><body>
+ 
+<script>
+window.__booted=false;
+function showBootError(t){var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:999999;background:#b00020;color:#fff;padding:10px;font:13px system-ui';d.textContent=t;document.body.appendChild(d)}
+window.addEventListener('error',function(e){showBootError('Error: '+(e.message||'script failed'))});
+window.addEventListener('unhandledrejection',function(e){showBootError('Error: '+((e.reason&&e.reason.message)||e.reason))});
+setTimeout(function(){if(!window.__booted)showBootError('Game script did not start. Browser may be too old or a CDN is blocked.')},20000);
+</script>
+
+
 <div id="menu"><div class="card"><h1>Chamonix Racing – Preview</h1>
 <div style="font-size:13px;line-height:1.5;opacity:.85">Chamonix Alps map and six cars are installed in the game. No file selection is needed. Choose your car in the permanent garage.</div>
 <input id="sc" type="hidden" value="0.005">
@@ -105,9 +120,16 @@ h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}
   </div>
 </div><div id="hud"><span id="sp">0</span><small> km/h</small></div>
 <div id="help">W/S throttle·brake · A/D steer<br>R respawn at last checkpoint · L route line · C camera · M mute · N walls<br>TEST DRIVER, not final physics</div>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
-import{io}from'https://cdn.socket.io/4.8.1/socket.io.esm.min.js';
+window.__booted=true;
+let io=null;
+async function loadIO(){
+  if(io)return io;
+  const m=await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
+  io=m.io;return io;
+}
 import*as T from'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{MeshoptDecoder}from'three/addons/libs/meshopt_decoder.module.js';
 const ROUTE=[[898,100,32169],[451,143,32030],[-13058,-144,27468],[-22043,-213,24600],[-30346,-139,22687],[-33265,-139,22287],[-35446,-138,22232],[-37433,-138,22456],[-39453,-138,23008],[-44188,-135,24876],[-46797,-135,25764],[-52632,-135,27506],[-55563,-134,28072],[-57982,-134,28211],[-60730,-136,27781],[-64248,-139,26653],[-67447,-135,25153],[-69440,-149,24004],[-72178,-198,22114],[-74376,-223,20264],[-77291,-6,17056],[-78656,438,14930],[-79860,1045,12476],[-80886,1754,9896],[-82334,2464,6206],[-83930,3924,1912],[-85556,5417,-3507],[-86735,6869,-8434],[-87399,7704,-12391],[-87555,8521,-16541],[-86746,9236,-22150],[-85349,9873,-27511],[-83186,10405,-33447],[-79493,10675,-42425],[-77270,11051,-47217],[-74507,11636,-51804],[-72980,11927,-54352],[-71554,12104,-57522],[-70415,12307,-61667],[-69738,12609,-65758],[-69752,12777,-68653],[-70327,12810,-71433],[-71396,12812,-74292],[-72595,12810,-77047],[-74027,12834,-81207],[-75350,12954,-85947],[-75751,13020,-88022],[-75913,13147,-90778],[-75529,13334,-93595],[-74781,13566,-96481],[-73707,13821,-99349],[-72400,14072,-102014],[-70786,14324,-104639],[-68894,14587,-107139],[-66800,14842,-109482],[-64677,15071,-111554],[-62458,15272,-113327],[-59088,15533,-115483],[-55280,15752,-117374],[-51322,15951,-118942],[-47352,16068,-120117],[-42843,16104,-121085],[-38658,16065,-121725],[-33949,15888,-122099],[-29873,15626,-122035],[-24427,15038,-121331],[-18940,14362,-120057],[-15058,13786,-118981],[-12250,13442,-117675],[-10466,13228,-116325],[-9068,13056,-114845],[-7793,12925,-113312],[-6408,12807,-111110],[-5556,12695,-109313],[-4956,12584,-107103],[-4943,12513,-105775],[-5037,12443,-104465],[-5374,12382,-103088],[-6195,12254,-100620],[-8142,11954,-95845],[-9075,11781,-93760],[-11030,11222,-89877],[-12096,11076,-87281],[-12654,10784,-84574],[-12852,10492,-81746],[-12746,10188,-78884],[-12296,9861,-76242],[-11248,9502,-73644],[-9574,9113,-71506],[-6617,8485,-68513],[-4755,8038,-66389],[-1071,7042,-61727],[1522,6042,-56908],[1830,5346,-52714],[1304,4700,-48544],[1416,4358,-45819],[2140,4120,-43015],[3104,3961,-40189],[4416,3833,-37560],[6089,3688,-35397],[8378,3548,-33872],[11079,3427,-32768],[13971,3265,-31998],[16822,3002,-31367],[20143,2576,-31033],[27873,1021,-30865],[33645,357,-30608],[36285,116,-30267],[38442,-9,-29460],[40265,-98,-27965],[41629,-110,-26049],[45856,29,-18267],[49634,51,-11646],[51558,85,-8776],[54503,361,-6492],[63891,1391,671],[69262,2050,4986],[73567,2497,9175],[76197,2658,12187],[77585,2760,14106],[80111,608,46400],[79968,137,52773],[79608,-164,57471],[78779,-376,61060],[77958,-415,62752],[76844,-414,65048],[75926,-407,66580],[74715,-370,68644],[73270,-341,70899],[67443,-282,79997],[61622,-252,90576],[57195,-234,98517],[53259,-217,105716],[51383,-211,108915],[49775,-196,111081],[48197,-201,112536],[46357,-203,113789],[43619,-189,115116],[41690,-184,115549],[39885,-181,115590],[38683,-179,115361],[37548,-178,114863],[35119,-176,113556],[32708,-175,111873],[27709,-172,107967],[20268,-163,102267],[16308,-165,100100],[12203,-165,97464],[9747,-164,95824],[7074,-163,93941],[4794,-162,92205],[3262,-158,90801],[2703,-159,89913],[1724,-158,87751],[984,-156,84908],[734,-156,81998],[1041,-155,79346],[2103,-154,76972],[4273,-154,74285],[7198,-154,70822],[14705,-128,62101],[17831,-155,58237],[20584,-157,54338],[21726,-156,51862],[21928,-155,49875],[21679,-155,47724],[20990,-155,45294],[19926,-154,42890],[18797,-153,41124],[17925,-156,40182],[16288,-153,38881],[14584,-151,37893],[9318,-369,35427],[1454,100,32374]],GRID={"pos":[4638,1455,32625],"h":-1.9336};
 const $=i=>document.getElementById(i),st=$('st');let fm='/models/asphalt_injection_-_chamonixalps.glb',fc=null;
@@ -524,6 +546,7 @@ async function connectRoom(mode){
   if(!room&&mode==='join'){setNetStatus('Enter a room code first.');return}
   setNetStatus('Connecting to online multiplayer server...');
   try{
+    await loadIO();
     if(!netSocket){
       netSocket=io('https://chamonix-racing.onrender.com',{
        transports:['websocket','polling']
@@ -691,7 +714,7 @@ function updateRemoteCars(){
   for(const [id,data] of netPlayers){
     if(id===netPlayerId)continue;
     const url=String(data.car||'').trim();
-    console.log('REMOTE PLAYER:', id, 'CAR:', url, 'POSITION:', data.x, data.y, data.z);
+
     if(!url.startsWith('/models/'))continue;
     let entry=remoteCars.get(id);
     if(!entry||entry.url!==url){
@@ -945,6 +968,7 @@ const fmt=t=>t==null?'--:--.---':Math.floor(t/60)+':'+(t%60).toFixed(3).padStart
 const beep=(f,d)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(mgn);o.start();o.stop(ac.currentTime+d)};
 function place(){const c=cps[R2.next];gate.position.set(c.x,gy(c.x,c.z,c.y+4)??c.y,c.z);gate.rotation.y=Math.atan2(c.tx,c.tz);gm2.color.set(R2.next==0?0xffffff:0x2dff6a)}
 function startRace(){
+  tiltCalibrated=false;
   reset();
 
   // Synchronize the previous position with the new starting position.
@@ -1020,6 +1044,12 @@ const c2=cps[R2.next],dx=c2.x-car.p.x,dz=c2.z-car.p.z,fx=Math.sin(car.yaw),fz=Ma
 $('arw').style.transform='rotate('+(-Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*fx+dz*fz))+'rad)';$('ad').textContent=Math.round(Math.hypot(dx,dz))+' m to '+(R2.next==0?'start/finish':'checkpoint');void ang;
 drawMap()}
 reset();step(0);camUp(0,true);const ck=new T.Clock();let netSendTimer=0;
+if(!netEnabled){
+  reset();pp2.copy(car.p);
+  R2.st='cd';R2.cd=4;
+  $('rh').style.display=$('mm').style.display=$('nav').style.display='block';
+  place();
+}
 
 r.setAnimationLoop(()=>{
   const dt=Math.min(ck.getDelta(),.05);
