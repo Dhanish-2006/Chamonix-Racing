@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chamonix Racing – Preview</title>
-<style>:root{--bg:#0b0d12;--fg:#e8ecf4;--ac:#ff3b30;--pn:#151a24}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden}canvas{display:block}
+<style>:root{--bg:#0b0d12;--fg:#e8ecf4;--ac:#ff3b30;--pn:#151a24}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}canvas{display:block}
 #menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:5}.card{background:var(--pn);padding:24px;border-radius:12px;width:min(440px,90vw);display:grid;gap:12px}
 h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #2a3142;background:#0f131b;color:var(--fg)}button{background:var(--ac);border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.4}
 #st{font-size:13px;min-height:1.2em}#garage{position:fixed;inset:0;z-index:6;background:#0b0d12}#gv{position:absolute;inset:0}#gp{position:absolute;right:16px;top:16px;width:min(320px,86vw);background:#151a24dd;padding:16px;border-radius:12px;display:grid;gap:8px}#gp h2{margin:0;font-size:20px}.free{background:#1fa855;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;width:max-content}.bar{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;font-size:12px}.bar i{display:block;height:6px;background:#2a3142;border-radius:3px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ac)}#gl{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}#gl button{background:#151a24;border:1px solid #2a3142;font-weight:600;color:var(--fg)}#gl button.on{border-color:var(--ac)}#gl button.sel{background:#7a1d18}#gl button.on.sel{border-color:#fff}#hud{position:fixed;left:16px;bottom:16px;font-size:48px;font-weight:700}#hud small{font-size:16px;opacity:.7}#help{position:fixed;right:12px;top:10px;font-size:12px;opacity:.7;text-align:right;line-height:1.6}select{font:inherit;padding:8px;border-radius:8px;border:1px solid #2a3142;background:#0f131b;color:var(--fg)}
@@ -125,6 +125,38 @@ setTimeout(function(){if(!window.__booted)showBootError('Game script did not sta
 <script type="module">
 window.__booted=true;
 let io=null;
+const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const TILT={on:false,axis:0,seen:false,denied:false,
+  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
+TILT.enable=async function(){
+  if(TILT.on||!IS_TOUCH)return;
+  try{
+    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+      const p=await DeviceMotionEvent.requestPermission();
+      if(p!=='granted'){TILT.denied=true;return}
+    }
+    addEventListener('devicemotion',e=>{
+      const g=e.accelerationIncludingGravity;
+      if(!g||g.x==null||g.y==null)return;
+      const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0);
+      let sx,sy;
+      switch(((a%360)+360)%360){
+        case 90:sx=-g.y;sy=g.x;break;
+        case 180:sx=-g.x;sy=-g.y;break;
+        case 270:sx=g.y;sy=-g.x;break;
+        default:sx=g.x;sy=g.y;
+      }
+      if(TILT.ios){sx=-sx;sy=-sy}
+      if(Math.hypot(sx,sy)<3){TILT.axis=0;return}
+      const deg=Math.atan2(sx,sy)*180/Math.PI;
+      const DZ=5,MAX=35,m=Math.abs(deg);
+      const target=m<DZ?0:Math.sign(deg)*Math.min(1,(m-DZ)/(MAX-DZ));
+      TILT.axis+=(target-TILT.axis)*.35;
+      TILT.seen=true;
+    });
+    TILT.on=true;
+  }catch(e){TILT.denied=true}
+};
 async function loadIO(){
   if(io)return io;
   const m=await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
@@ -197,6 +229,7 @@ function renderNetLobby(state){
 
     document.body.appendChild(panel);
    document.getElementById('chamReadyBtn').onclick=()=>{
+  TILT.enable();
   if(!netSocket||netPhase!=='lobby')return;
 
   const garage=document.getElementById('garage');
@@ -589,7 +622,7 @@ if(lobby)lobby.style.display='block';
 }
 $('hostRoom').onclick=()=>connectRoom('host');$('joinRoom').onclick=()=>connectRoom('join');try{const ms=localStorage.getItem('chamMapScale'),ml=localStorage.getItem('chamLaps');if(ms)$('sc').value=ms;if(ml&&['1','3','5'].includes(ml))$('laps').value=ml}catch(e){}
 const upd=()=>{$('go').disabled=false};upd();
-$('go').onclick=()=>garage().catch(e=>{st.textContent='Error: '+(e.message||e);console.error(e)});
+$('go').onclick=()=>{TILT.enable();garage().catch(e=>{st.textContent='Error: '+(e.message||e);console.error(e)})};
 const GN2=new Set(['area3_road_group3_wood_0','insb_road_group3_wood_0','insb_road_group2_sidewalk_0']);const GN=new Set(["Object1182_group3_ATLAS_03_0","Object1270_wood.003_0","Object1271_ATLAS_03_0","Object1272_group1_ATLAS_03_0","Object1279_group2_wood.003_0","Object1280_group1_Object1280_group1_0","Object1287_wood.003_0","Object1295_group1_sidewalk_0","Object1296_sidewalk_0","Object1297_group2_wood.001_0","Object1297_sidewalk_0","Object1298_sidewalk_0","Object1303_group2_wood.001_0","Object1309_group2_wood.001_0","Object1309_group4_Object1309_group4_0","Object1315_group3_wood.003_0","Object1316_group4_wood.001_0","Object1323_sidewalk_0","Object1325_group1_Object1325_group1_0","area3_road_group3_wood_0","insb_road_group2_sidewalk_0","insb_road_group3_wood_0"]);const HELP=/CENTER_ROUTE|_customspline|^traffic_|^shortcut|camera_customspline|^Sun_sun/,GROUND=new Set(['asphalt','insb_road','insb_road_group1','area1_road_group1','shortcut']);
 let ST={acc:18,top:75,brk:38,hnd:1.6},sel=null;
 const CARS=[['mercedes','Mercedes-AMG GT3 Red Bull',[9,8,9,9,9,6],''],
@@ -647,7 +680,7 @@ try{const g=await ld.loadAsync(f,e=>{$('gw').textContent='Loading '+(e.total?Mat
 busy=false}
 $('gsel').onclick=()=>{if(idx<0)return;sel={i:idx,url:fileOf(CARS[idx][0])};try{localStorage.setItem('selCar',CARS[idx][0])}catch(e){}$('gsel').textContent='SELECTED \u2713';$('gdrive').disabled=false;refresh()};
 $('gdrive').disabled=true;
-$('gdrive').onclick=()=>{if(!sel)return;fc=sel.url;ST=stOf(CARS[sel.i][2]);r.setAnimationLoop(null);if(cur){sc.remove(cur);disp(cur)}r.dispose();r.forceContextLoss();r.domElement.remove();$('garage').style.display='none';start().catch(e=>{st.textContent='Error: '+(e.message||e);$('menu').style.display='flex'})};
+$('gdrive').onclick=()=>{TILT.enable();if(!sel)return;fc=sel.url;ST=stOf(CARS[sel.i][2]);r.setAnimationLoop(null);if(cur){sc.remove(cur);disp(cur)}r.dispose();r.forceContextLoss();r.domElement.remove();$('garage').style.display='none';start().catch(e=>{st.textContent='Error: '+(e.message||e);$('menu').style.display='flex'})};
 r.setAnimationLoop(()=>{if(!drag)az+=.004;cam.position.set(Math.sin(az)*Math.cos(el)*dist,.7+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,.7,0);r.render(sc,cam)});
 let saved=null;try{saved=localStorage.getItem('selCar')}catch(e){}
 let first=CARS.findIndex(c=>c[0]==saved&&fileOf(c[0]));if(first<0)first=CARS.findIndex(c=>fileOf(c[0]));
@@ -802,77 +835,23 @@ const rl=new T.Line(new T.BufferGeometry().setFromPoints([...ROUTE,ROUTE[0]].map
 const K=new Set();
 let cm=1;
 
-// MOBILE TOUCH CONTROLS
-// INVISIBLE MOBILE CONTROLS + TILT STEERING
-
-let mobileTiltEnabled = false;
-let tiltCenter = 0;
-let tiltCalibrated = false;
-
-async function enableMobileTilt() {
-  if (mobileTiltEnabled) return;
-
-  try {
-    if (typeof DeviceOrientationEvent !== 'undefined' &&
-        typeof DeviceOrientationEvent.requestPermission === 'function') {
-      const permission = await DeviceOrientationEvent.requestPermission();
-      if (permission !== 'granted') {
-        alert('Motion permission is required for tilt steering.');
-        return;
-      }
-    }
-
-    window.addEventListener('deviceorientation', event => {
-      if (event.gamma === null || !canDrive) return;
-
-      // Use the phone's first level reading as the neutral steering position.
-      if (!tiltCalibrated) {
-        tiltCenter = event.gamma;
-        tiltCalibrated = true;
-      }
-
-      const tilt = event.gamma - tiltCenter;
-
-      K.delete('KeyA');
-      K.delete('KeyD');
-
-      if (tilt < -7) K.add('KeyA');
-      if (tilt > 7) K.add('KeyD');
+// MOBILE TOUCH CONTROLS: pointer-ID-safe pedals and motion steering.
+function setupMobileControls(){
+  for(const [id,key] of [['mobileBrakeZone','KeyS'],['mobileGasZone','KeyW']]){
+    const el=$(id);if(!el)continue;
+    const ptrs=new Set();
+    el.addEventListener('pointerdown',e=>{
+      e.preventDefault();
+      try{el.setPointerCapture(e.pointerId)}catch(_){}
+      ptrs.add(e.pointerId);K.add(key);
     });
-
-    mobileTiltEnabled = true;
-  } catch (error) {
-    alert('Could not enable motion controls. Please check browser permissions.');
+    const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)K.delete(key)};
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,up));
   }
+  addEventListener('contextmenu',e=>{if(IS_TOUCH)e.preventDefault()});
+  addEventListener('blur',()=>{K.delete('KeyW');K.delete('KeyS')});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){K.delete('KeyW');K.delete('KeyS')}});
 }
-
-function setupMobileControls() {
-  const brake = document.getElementById('mobileBrakeZone');
-  const gas = document.getElementById('mobileGasZone');
-
-  if (!brake || !gas) return;
-
-  function hold(button, key) {
-    button.addEventListener('pointerdown', event => {
-      event.preventDefault();
-      try { button.setPointerCapture(event.pointerId); } catch (error) {}
-      K.add(key);
-      enableMobileTilt();
-    });
-
-    function release() {
-      K.delete(key);
-    }
-
-    button.addEventListener('pointerup', release);
-    button.addEventListener('pointercancel', release);
-    button.addEventListener('lostpointercapture', release);
-  }
-
-  hold(brake, 'KeyS');
-  hold(gas, 'KeyW');
-}
-
 setupMobileControls();
 addEventListener('keydown',e=>{K.add(e.code);if(e.code=='KeyR')respawn();if(e.code=='KeyL')rl.visible=!rl.visible;if(e.code=='KeyC')cm=(cm+1)%4;if(e.code=='KeyM'){muted=!muted;mgn.gain.value=muted?0:.6}if(e.code=='KeyN')wallsOn=!wallsOn;});addEventListener('keyup',e=>K.delete(e.code));
 const f=new T.Vector3(),l=new T.Vector3(),n=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),P=[0,1,2,3].map(()=>new T.Vector3()),M=new T.Matrix4(),Q=new T.Quaternion();
@@ -890,7 +869,7 @@ const h=rc.intersectObjects(solids,false)[0];if(h&&h.face){NN.copy(h.face.normal
 function step(dt){
 const mobileZones=$('mobileTouchZones');
 if(mobileZones)mobileZones.classList.toggle('active',!!canDrive);
-const th=canDrive?(K.has('KeyW')?1:0)-(K.has('KeyS')?1:0):0,stv=canDrive?(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0):0;
+const th=canDrive?(K.has('KeyW')?1:0)-(K.has('KeyS')?1:0):0,stv=canDrive?Math.max(-1,Math.min(1,(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0)+TILT.axis)):0;
 if(th>0)car.v+=ST.acc*dt*(1-Math.max(0,car.v)/ST.top);else if(th<0)car.v-=(car.v>0?ST.brk:8)*dt;car.v-=car.v*.15*dt;{const sl=(P[0].y-P[1].y)/Math.max(.5,hl*2);car.v-=9.81*sl*.7*dt;if(!th&&car.v!==0){const dd=Math.min(Math.abs(car.v),(3+Math.abs(car.v)*.05)*dt);car.v-=Math.sign(car.v)*dd}}if(!th&&Math.abs(car.v)<.2)car.v=0;
 car.yaw+=stv*(ST.hnd/(1+Math.abs(car.v)*.045))*dt*Math.sign(car.v);
 f.set(Math.sin(car.yaw),0,Math.cos(car.yaw));l.set(Math.cos(car.yaw),0,-Math.sin(car.yaw));const pp=car.p.clone();car.p.addScaledVector(f,car.v*dt);let playerHit=false;if(netEnabled){
@@ -968,7 +947,6 @@ const fmt=t=>t==null?'--:--.---':Math.floor(t/60)+':'+(t%60).toFixed(3).padStart
 const beep=(f,d)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(mgn);o.start();o.stop(ac.currentTime+d)};
 function place(){const c=cps[R2.next];gate.position.set(c.x,gy(c.x,c.z,c.y+4)??c.y,c.z);gate.rotation.y=Math.atan2(c.tx,c.tz);gm2.color.set(R2.next==0?0xffffff:0x2dff6a)}
 function startRace(){
-  tiltCalibrated=false;
   reset();
 
   // Synchronize the previous position with the new starting position.
