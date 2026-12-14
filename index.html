@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#090e16">
 <link rel="preload" as="image" href="/models/loading-bg.webp" type="image/webp">
 <title>Chamonix Racing</title>
@@ -21,7 +21,7 @@
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 html, body {
-  margin: 0; width: 100%; height: 100%;
+  margin: 0; width: 100%; height: 100%; min-height: 100dvh;
   overflow: hidden; overscroll-behavior: none;
   background: var(--bg); color: var(--text);
   font: 15px/1.45 system-ui, sans-serif;
@@ -110,7 +110,18 @@ h1, h2, p { margin: 0 }
 #go { display: flex; justify-content: space-between; align-items: center }
 #go span { font-size: 19px }
 .online { border-top: 1px solid var(--line); padding-top: 12px }
-.online summary { cursor: pointer; font-weight: 750 }
+.online summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  cursor: pointer; list-style: none; padding: 14px;
+  border: 1px solid transparent; border-radius: 10px;
+  background: #ffffff; color: #1c1012;
+  font-weight: 750; transition: filter .18s ease, transform .18s ease;
+}
+.online summary::-webkit-details-marker { display: none }
+.online summary::after { content: "→"; font-size: 19px; line-height: 1 }
+.online[open] summary::after { content: "↓" }
+.online summary:hover { filter: brightness(1.13) }
+.online summary:active { transform: translateY(1px) }
 .online-fields { display: grid; gap: 9px; margin-top: 12px }
 .room-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .room-actions button { font-size: 12px }
@@ -244,6 +255,14 @@ h1, h2, p { margin: 0 }
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   .pedals, .steering-buttons { display: flex; gap: 9px; align-items: flex-end }
+  #cameraView {
+    position: absolute; top: max(14px,env(safe-area-inset-top));
+    right: max(14px,env(safe-area-inset-right));
+    pointer-events: auto; touch-action: manipulation;
+    min-width: 112px; padding: 10px 13px;
+    background: #111b29eF; border: 1px solid #ffffff90;
+    color: #fff; font-size: 12px; border-radius: 12px;
+  }
   .pedals button, .steering-buttons button {
     pointer-events: auto; touch-action: none; color: #fff;
     border-color: #ffffff80; width: clamp(64px,13vw,96px);
@@ -304,7 +323,7 @@ h1, h2, p { margin: 0 }
       </label>
       <button id="go" type="button" class="primary">OPEN GARAGE <span aria-hidden="true">→</span></button>
       <details class="online" id="online">
-        <summary>Online multiplayer</summary>
+        <summary>ONLINE MULTIPLAYER</summary>
         <div class="online-fields">
           <label>Player name <input id="playerName" maxlength="18" placeholder="Racer" autocomplete="off"></label>
           <label>Room code <input id="roomCode" maxlength="8" value="CHAMONIX" autocomplete="off" autocapitalize="characters"></label>
@@ -372,6 +391,7 @@ h1, h2, p { margin: 0 }
     <button id="brake" type="button">BRAKE</button>
     <button id="gas" type="button">GAS</button>
   </div>
+  <button id="cameraView" type="button" aria-label="Change camera view">CAMERA: FOLLOW</button>
   <div class="steering-buttons" aria-label="Steering controls">
     <button id="left" type="button" aria-label="Turn left">◀ LEFT</button>
     <button id="right" type="button" aria-label="Turn right">RIGHT ▶</button>
@@ -754,6 +774,7 @@ $('ready').onclick = async () => {
   }
 };
 $('hostStart').onclick = async () => {
+  enterImmersiveMode();
   if (!net.socket?.connected || net.phase !== 'lobby' || net.id !== net.host) return;
   $('hostStart').disabled = true;
   try {
@@ -964,7 +985,7 @@ function openGarage() {
     save('selCar',selected.key);
     refresh();
   };
-  $('gdrive').onclick = () => { if (!net.room) startSelectedRace(false); };
+  $('gdrive').onclick = () => { enterImmersiveMode(); if (!net.room) startSelectedRace(false); };
   $('garageBack').onclick = () => {
     closeGarage?.();
     $('menu').hidden = false;
@@ -994,7 +1015,27 @@ function openGarage() {
   show(selected || CARS[0]);
 }
 
+// Enter immersive browser full-screen from a real user tap (mobile browsers require this).
+async function enterImmersiveMode() {
+  try {
+    if (document.fullscreenElement) return true;
+    const root = document.documentElement;
+    if (root.requestFullscreen) {
+      await root.requestFullscreen({ navigationUI: 'hide' });
+      return true;
+    }
+    if (root.webkitRequestFullscreen) {
+      root.webkitRequestFullscreen();
+      return true;
+    }
+  } catch (error) {
+    // The game still works normally if the browser blocks full-screen mode.
+  }
+  return false;
+}
+
 $('go').onclick = () => {
+  enterImmersiveMode();
   unlockAudio();
   try { openGarage(); }
   catch (error) {
@@ -1760,13 +1801,21 @@ function buildRace(map,model,def,totalLaps,online) {
     }
   }
 
+  const cameraModes = ['CLOSE','FOLLOW','BONNET','COCKPIT'];
+  function cycleCamera() {
+    camMode = (camMode+1)%4;
+    snapped = false;
+    $('cameraView').textContent = 'CAMERA: '+cameraModes[camMode];
+  }
+  $('cameraView').addEventListener('click',cycleCamera);
+
   addEventListener('keydown',e => {
     if (e.code==='F2') e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
     if (e.code==='KeyR') respawn();
     if (e.code==='KeyL') routeLine.visible = !routeLine.visible;
-    if (e.code==='KeyC') { camMode = (camMode+1)%4; snapped = false; }
+    if (e.code==='KeyC') cycleCamera();
     if (e.code==='KeyM') sounds.toggle();
     if (e.code==='KeyN') wallsOn = !wallsOn;
     if (e.code==='F2') $('debug').hidden = !$('debug').hidden;
