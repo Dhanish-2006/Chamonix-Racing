@@ -1,1095 +1,1924 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chamonix Racing – Preview</title>
-<style>:root{--bg:#0b0d12;--fg:#e8ecf4;--ac:#ff3b30;--pn:#151a24}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input{-webkit-user-select:text;user-select:text}canvas{display:block}
-#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:5}.card{background:var(--pn);padding:24px;border-radius:12px;width:min(440px,90vw);display:grid;gap:12px}
-h1{margin:0;font-size:20px}label{font-size:13px;opacity:.8;display:grid;gap:4px}input,button{font:inherit;padding:8px;border-radius:8px;border:1px solid #2a3142;background:#0f131b;color:var(--fg)}button{background:var(--ac);border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.4}
-#st{font-size:13px;min-height:1.2em}#garage{position:fixed;inset:0;z-index:6;background:#0b0d12}#gv{position:absolute;inset:0}#gp{position:absolute;right:16px;top:16px;width:min(320px,86vw);background:#151a24dd;padding:16px;border-radius:12px;display:grid;gap:8px}#gp h2{margin:0;font-size:20px}.free{background:#1fa855;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;width:max-content}.bar{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;font-size:12px}.bar i{display:block;height:6px;background:#2a3142;border-radius:3px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ac)}#gl{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}#gl button{background:#151a24;border:1px solid #2a3142;font-weight:600;color:var(--fg)}#gl button.on{border-color:var(--ac)}#gl button.sel{background:#7a1d18}#gl button.on.sel{border-color:#fff}#hud{position:fixed;left:16px;bottom:16px;font-size:48px;font-weight:700}#hud small{font-size:16px;opacity:.7}#help{position:fixed;right:12px;top:10px;font-size:12px;opacity:.7;text-align:right;line-height:1.6}select{font:inherit;padding:8px;border-radius:8px;border:1px solid #2a3142;background:#0f131b;color:var(--fg)}
-#rh{position:fixed;left:50%;top:10px;transform:translateX(-50%);font:600 14px/1.5 ui-monospace,monospace;text-align:center;background:#0b0d12bb;padding:6px 14px;border-radius:8px;display:none;white-space:nowrap}
-#mm{position:fixed;right:12px;bottom:12px;background:#0b0d12bb;border-radius:10px;display:none}
-#nav{position:fixed;left:50%;top:64px;transform:translateX(-50%);text-align:center;display:none;font-size:13px;text-shadow:0 1px 6px #000}
-#arw{font-size:34px;color:#2dff6a;display:inline-block;line-height:1}
-#cd{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;font-weight:800;pointer-events:none;text-shadow:0 4px 24px #000}
-#res{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#151a24ee;padding:24px;border-radius:14px;min-width:300px;gap:8px;z-index:7}
-/* MOBILE RACING CONTROLS */
-/* INVISIBLE MOBILE TOUCH CONTROLS */
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090e16">
+<title>Chamonix Racing</title>
 
-/* INVISIBLE MOBILE TOUCH CONTROLS */
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #090e16;
+  --panel: #111a27;
+  --line: #33445b;
+  --text: #eef4ff;
+  --muted: #acbed3;
+  --red: #ff5a50;
+  --green: #86e4ab;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body {
+  margin: 0; width: 100%; height: 100%;
+  overflow: hidden; overscroll-behavior: none;
+  background: var(--bg); color: var(--text);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+canvas { display: block }
+button, input, select { font: inherit }
+button {
+  cursor: pointer; border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 14px; background: #202e42; color: var(--text);
+  font-weight: 750;
+}
+button:disabled { opacity: .5; cursor: not-allowed }
+button:not(:disabled):hover { filter: brightness(1.13) }
+button:focus-visible, input:focus-visible, select:focus-visible,
+summary:focus-visible { outline: 2px solid #94ccff; outline-offset: 3px }
+input, select {
+  width: 100%; min-width: 0; padding: 9px 11px; border-radius: 8px;
+  border: 1px solid var(--line); background: #0c1420; color: var(--text);
+}
+label { display: grid; gap: 5px; color: var(--muted); font-size: 13px }
+h1, h2, p { margin: 0 }
+.primary { background: var(--red); color: #1c1012; border-color: transparent }
+.overline {
+  color: var(--muted); font-size: 10px; font-weight: 850;
+  letter-spacing: .18em; text-transform: uppercase;
+}
+.small { font-size: 12px; color: var(--muted) }
 
-#mobileTouchZones {
-  display: none;
+#logoDefs { position: absolute; width: 0; height: 0 }
+.logo { width: 65px; height: 54px; flex: none; color: #f3f7ff }
+#intro {
+  position: fixed; inset: 0; z-index: 80;
+  display: grid; place-content: center; justify-items: center; gap: 5px;
+  background: #080d15; pointer-events: none;
+  animation: intro-out 1.65s both;
+}
+#intro .logo { width: 120px; height: 100px }
+#intro strong { font-size: clamp(30px, 8vw, 56px); letter-spacing: .12em }
+#intro span { color: var(--red); font-weight: 900; letter-spacing: .55em }
+@keyframes intro-out {
+  0%, 66% { opacity: 1; visibility: visible }
+  100% { opacity: 0; visibility: hidden }
+}
+@media (prefers-reduced-motion: reduce) { #intro { display: none } }
+
+#menu {
+  position: fixed; inset: 0; z-index: 10; overflow: auto;
+  display: flex; padding: max(16px,env(safe-area-inset-top))
+    max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom))
+    max(16px,env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 12% 12%, #2c445f 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 100%, #3e2127 0%, transparent 50%),
+    #090e16;
+}
+.menu-shell {
+  margin: auto; width: min(100%, 940px);
+  display: grid; grid-template-columns: 1.12fr 1fr;
+  border: 1px solid var(--line); border-radius: 24px;
+  overflow: hidden; box-shadow: 0 26px 80px #0008;
+}
+.menu-hero {
+  position: relative; min-height: 380px; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between;
+  gap: 22px; padding: clamp(22px, 4vw, 42px);
+  background: linear-gradient(145deg, #263d55, #111d2b 75%);
+}
+.menu-hero > :not(.mountains) { position: relative; z-index: 1 }
+.mountains { position: absolute; inset: auto 0 0; width: 100%; opacity: .6 }
+.menu-hero h1 {
+  font-size: clamp(28px, 4.7vw, 54px); line-height: .96;
+  letter-spacing: -.055em; text-transform: uppercase;
+}
+.menu-hero h1 span { color: var(--red) }
+.menu-hero p { max-width: 27ch; margin-top: 14px; color: #d0dded }
+.badges { display: flex; gap: 8px; flex-wrap: wrap }
+.badges span {
+  padding: 5px 9px; border: 1px solid #72859c; border-radius: 999px;
+  background: #0d1726b8; font-size: 11px; font-weight: 750;
+}
+.menu-card {
+  display: grid; align-content: center; gap: 15px;
+  padding: clamp(20px, 4vw, 36px); background: var(--panel);
+}
+.menu-card h2 { font-size: 23px }
+#go { display: flex; justify-content: space-between; align-items: center }
+#go span { font-size: 19px }
+.online { border-top: 1px solid var(--line); padding-top: 12px }
+.online summary { cursor: pointer; font-weight: 750 }
+.online-fields { display: grid; gap: 9px; margin-top: 12px }
+.room-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.room-actions button { font-size: 12px }
+#leaveRoom { justify-self: start; font-size: 12px }
+@media (max-width: 630px) and (orientation: portrait) {
+  .menu-shell { grid-template-columns: 1fr }
+  .menu-hero { min-height: 0; padding: 21px; gap: 12px }
+  .menu-hero .logo { width: 40px; height: 34px }
+  .menu-card { gap: 11px }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .menu-hero { min-height: 0; padding: 16px; gap: 9px }
+  .menu-hero .logo { width: 42px; height: 35px }
+  .menu-card { padding: 15px; gap: 8px }
 }
 
-@media (pointer: coarse) {
-  #mobileTouchZones {
-    display: flex;
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    pointer-events: none;
-  }
-
-  #mobileBrakeZone,
-  #mobileGasZone {
-    width: 50%;
-    height: 100%;
-    pointer-events: none;
-    touch-action: none;
-    background: transparent;
-  }
-
-  /* Touch controls receive input only while the race is active. */
-  #mobileTouchZones.active #mobileBrakeZone,
-  #mobileTouchZones.active #mobileGasZone {
-    pointer-events: auto;
-  }
-
-  #help {
-    display: none !important;
-  }
-
-  #mobileControls {
-    display: none !important;
-  }
-
-  #garage #gp {
-    max-width: 48vw;
-  }
+#garage { position: fixed; inset: 0; z-index: 11; background: #0b111b }
+#gv { position: absolute; inset: 0 }
+#gv canvas { touch-action: none }
+.garage-brand {
+  position: absolute; top: max(14px,env(safe-area-inset-top));
+  left: max(16px,env(safe-area-inset-left)); display: flex; align-items: center;
+  gap: 8px; pointer-events: none;
+}
+.garage-brand .logo { width: 36px; height: 31px }
+#gp {
+  position: absolute; right: max(16px,env(safe-area-inset-right));
+  top: max(15px,env(safe-area-inset-top)); width: min(345px,47vw);
+  max-height: calc(100% - 91px); overflow: auto;
+  display: grid; gap: 9px; padding: 17px; border: 1px solid var(--line);
+  border-radius: 16px; background: #111b29ef; box-shadow: 0 14px 44px #0007;
+}
+#gn { line-height: 1.15; font-size: clamp(16px, 2.8vw, 24px) }
+.free {
+  width: fit-content; border-radius: 999px; padding: 3px 8px;
+  color: var(--green); background: #1b352d; font-size: 10px; font-weight: 800;
+}
+#gs { display: grid; gap: 5px }
+.bar { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 6px; font-size: 11px }
+.bar i { height: 6px; border-radius: 99px; background: #2e3b4e; overflow: hidden }
+.bar b { display: block; height: 100%; background: linear-gradient(90deg,#ff5a50,#ffaf75) }
+#gl {
+  position: absolute; bottom: max(10px,env(safe-area-inset-bottom));
+  left: max(14px,env(safe-area-inset-left));
+  right: max(14px,env(safe-area-inset-right));
+  display: flex; gap: 7px; padding: 7px; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: 13px; background: #101a29ed;
+}
+#gl button { flex: 0 0 auto; font-size: 12px; white-space: nowrap }
+#gl button.on { border-color: var(--red) }
+#gl button.sel { background: #6c2b2c; color: #fff }
+.garage-actions { display: grid; gap: 6px }
+#garageBack { font-size: 11px }
+@media (max-height: 450px) {
+  #gp { padding: 10px; gap: 5px; max-height: calc(100% - 72px) }
+  .garage-actions { grid-template-columns: 1fr 1fr }
+  .garage-actions button { padding: 7px 5px; font-size: 11px }
+  #garageBack { grid-column: 1 / -1 }
+  #gl button { padding: 6px 9px }
 }
 
-/* PORTRAIT ROTATION MESSAGE */
-
-#rotateMessage {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 100000;
-  background: #080c14;
-  color: white;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 25px;
+#lobby {
+  position: fixed; z-index: 20; left: max(14px,env(safe-area-inset-left));
+  top: 57px; width: min(250px,40vw); max-height: calc(100% - 130px);
+  overflow: auto; display: grid; gap: 8px; padding: 12px;
+  border-radius: 13px; border: 1px solid var(--line); background: #0e1726f2;
+  box-shadow: 0 10px 40px #0008;
 }
-
-#rotateMessage h2 {
-  margin-bottom: 8px;
+#lobbyList { display: grid; gap: 3px }
+.lobby-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 5px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 11px;
 }
+.lobby-row span:first-child { overflow-wrap: anywhere }
+#lobby button { padding: 7px; font-size: 11px }
 
+#raceCanvas { position: fixed; inset: 0; z-index: 0 }
+#loading {
+  position: fixed; inset: 0; z-index: 16; display: grid; place-content: center;
+  justify-items: center; gap: 10px; padding: 20px; text-align: center;
+  background: #0b111b;
+}
+#loading .logo { width: 88px; height: 73px }
+#hud, #help, #rh, #nav, #mm, #cd, #debug { position: fixed; z-index: 3 }
+#hud { left: max(16px,env(safe-area-inset-left)); bottom: 13px; font-size: 47px; font-weight: 850 }
+#hud small { font-size: 14px; color: #e1edfa }
+#help { top: 10px; right: 14px; font-size: 11px; text-align: right; color: #f1f6ff; text-shadow: 0 1px 5px #000 }
+#rh {
+  left: 50%; top: max(8px,env(safe-area-inset-top)); transform: translateX(-50%);
+  background: #0b101bcc; border-radius: 8px; padding: 6px 9px; white-space: nowrap;
+  font: 650 clamp(9px,1.8vw,13px)/1.4 ui-monospace,monospace;
+}
+#nav {
+  top: 46px; left: 50%; transform: translateX(-50%); text-align: center;
+  text-shadow: 0 1px 6px #000; font-size: 11px;
+}
+#arw { display: inline-block; color: #6aff9c; font-size: 30px; line-height: 1 }
+#mm { bottom: 13px; right: max(13px,env(safe-area-inset-right)); background: #0b101bbb; border-radius: 10px }
+#cd {
+  inset: 0; pointer-events: none; display: grid; place-items: center;
+  font-size: clamp(60px,15vw,120px); font-weight: 950; text-shadow: 0 4px 22px #0009;
+}
+#debug { top: 8px; left: 12px; font: 11px ui-monospace,monospace; white-space: pre; text-shadow: 0 1px 3px #000 }
+#res {
+  position: fixed; z-index: 30; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: min(420px,calc(100vw - 30px)); max-height: 88dvh; overflow: auto;
+  display: grid; gap: 10px; padding: 20px; border: 1px solid var(--line);
+  border-radius: 17px; background: #101a29f5; box-shadow: 0 18px 65px #000a;
+}
+.result-row { border-bottom: 1px solid var(--line); padding: 5px 0 }
+
+#mobileControls { display: none }
+#rotate {
+  display: none; position: fixed; inset: 0; z-index: 90; background: #080d15;
+  place-content: center; text-align: center; gap: 7px; padding: 20px;
+}
 @media (pointer: coarse) and (orientation: portrait) {
-  #rotateMessage {
-    display: flex;
-  }
+  body.in-race #rotate { display: grid }
 }
-#menu{overflow:auto;align-items:flex-start;justify-content:flex-start}
-.card{margin:auto}
-#gv canvas{touch-action:none}
-#gp{max-height:calc(100% - 90px);overflow:auto}
-@media (pointer:coarse){#gl{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}#gl button{flex:0 0 auto}}
+@media (any-pointer: coarse) {
+  #help { display: none }
+  #mobileControls.active {
+    position: fixed; inset: 0; z-index: 7; pointer-events: none;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 0 max(15px,env(safe-area-inset-right))
+      max(13px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .pedals { display: flex; gap: 8px }
+  .pedals button, #wheel { pointer-events: auto; touch-action: none; color: #fff; border-color: #ffffff80 }
+  .pedals button { width: clamp(60px,12vw,90px); height: clamp(51px,16vh,85px); padding: 0; font-size: 12px }
+  #brake { background: #832e35e8 }
+  #gas { background: #17634be8 }
+  .pedals button.pressed { box-shadow: inset 0 0 0 2px #fff; filter: brightness(1.25) }
+  #wheel {
+    width: clamp(80px,24vh,125px); aspect-ratio: 1; padding: 6px;
+    border-radius: 50%; background: #101a2bd9; display: grid; place-items: center;
+  }
+  #wheel svg { display: block; width: 100%; pointer-events: none; transform: rotate(var(--rotation,0deg)) }
+  body.driving #hud { bottom: calc(clamp(51px,16vh,85px) + 24px); font-size: 29px }
+  body.driving #mm { bottom: calc(clamp(80px,24vh,125px) + 20px); width: 90px; height: 90px }
+}
+</style>
+</head>
 
+<body>
+<svg id="logoDefs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="chamLogo" viewBox="0 0 80 64">
+    <path fill="currentColor" d="M4 50 25 19l11 14L51 7l25 43H60L51 35 40 53H27l5-10-7-8-9 15Z"/>
+    <path fill="#ff5a50" d="M31 61 51 36l-9 25Z"/>
+  </symbol>
+</svg>
 
-</style></head><body>
- 
-<script>
-window.__booted=false;
-function showBootError(t){var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:999999;background:#b00020;color:#fff;padding:10px;font:13px system-ui';d.textContent=t;document.body.appendChild(d)}
-window.addEventListener('error',function(e){showBootError('Error: '+(e.message||'script failed'))});
-window.addEventListener('unhandledrejection',function(e){showBootError('Error: '+((e.reason&&e.reason.message)||e.reason))});
-setTimeout(function(){if(!window.__booted)showBootError('Game script did not start. Browser may be too old or a CDN is blocked.')},20000);
-</script>
-
-
-<div id="menu"><div class="card"><h1>Chamonix Racing – Preview</h1>
-<div style="font-size:13px;line-height:1.5;opacity:.85">Chamonix Alps map and six cars are installed in the game. No file selection is needed. Choose your car in the permanent garage.</div>
-<input id="sc" type="hidden" value="0.005">
-<label>Laps<select id="laps"><option>1</option><option selected>3</option><option>5</option></select></label>
-<div style="border-top:1px solid #30394a;padding-top:10px;display:grid;gap:7px"><b>ONLINE MULTIPLAYER (optional)</b><label>Player name<input id="playerName" maxlength="18" placeholder="Racer"></label><label>Room code<input id="roomCode" maxlength="8" value="CHAMONIX" placeholder="Enter room code"></label><div style="display:flex;gap:8px"><button id="hostRoom" type="button">CREATE ROOM</button><button id="joinRoom" type="button">JOIN ROOM</button></div><div id="netStatus" style="font-size:12px;opacity:.8">Choose a room to race online, or continue solo.</div></div>
-<button id="go">OPEN GARAGE</button><div id="st">Ready · Map and cars load automatically from the game folder.</div></div></div>
-<div id="garage" style="display:none"><div id="gv"></div><div id="gp"><h2 id="gn">Garage</h2><span class="free">FREE</span><div id="gs"></div><div id="gw" style="font-size:12px;opacity:.75;min-height:1.2em"></div><button id="gsel">SELECT CAR</button><button id="gdrive" disabled>DRIVE SELECTED CAR</button><div style="font-size:11px;opacity:.6">Drag to rotate, wheel to zoom. All cars are free. Stats are configured values and set top speed, acceleration, braking and handling in the test driver.</div></div><div id="gl"></div></div>
-<div id="rh"></div><canvas id="mm" width="180" height="180"></canvas><div id="nav"><div id="arw">▲</div><div id="ad"></div></div><div id="cd"></div><div id="res" style="display:none"></div>
-<!-- MOBILE DRIVING CONTROLS -->
-<!-- INVISIBLE MOBILE TOUCH CONTROLS -->
-<div id="mobileTouchZones">
-  <div id="mobileBrakeZone"></div>
-  <div id="mobileGasZone"></div>
+<div id="intro" aria-hidden="true">
+  <svg class="logo"><use href="#chamLogo"/></svg>
+  <strong>CHAMONIX</strong><span>RACING</span>
 </div>
 
-<div id="rotateMessage">
-  <div>
-    <div style="font-size:45px">📱 ↻</div>
-    <h2>Rotate Your Device</h2>
-    <p>Please turn your phone horizontally to play Chamonix Racing.</p>
-  </div>
-</div><div id="hud"><span id="sp">0</span><small> km/h</small></div>
-<div id="help">W/S throttle·brake · A/D steer<br>R respawn at last checkpoint · L route line · C camera · M mute · N walls<br>TEST DRIVER, not final physics</div>
-<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
-<script type="module">
-window.__booted=true;
-let io=null;
-const IS_TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-const TILT={on:false,axis:0,seen:false,denied:false,
-  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
-TILT.enable=async function(){
-  if(TILT.on||!IS_TOUCH)return;
-  try{
-    if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
-      const p=await DeviceMotionEvent.requestPermission();
-      if(p!=='granted'){TILT.denied=true;return}
-    }
-    addEventListener('devicemotion',e=>{
-      const g=e.accelerationIncludingGravity;
-      if(!g||g.x==null||g.y==null)return;
-      const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0);
-      let sx,sy;
-      switch(((a%360)+360)%360){
-        case 90:sx=-g.y;sy=g.x;break;
-        case 180:sx=-g.x;sy=-g.y;break;
-        case 270:sx=g.y;sy=-g.x;break;
-        default:sx=g.x;sy=g.y;
-      }
-      if(TILT.ios){sx=-sx;sy=-sy}
-      if(Math.hypot(sx,sy)<3){TILT.axis=0;return}
-      const deg=Math.atan2(sx,sy)*180/Math.PI;
-      const DZ=5,MAX=35,m=Math.abs(deg);
-      const target=m<DZ?0:Math.sign(deg)*Math.min(1,(m-DZ)/(MAX-DZ));
-      TILT.axis+=(target-TILT.axis)*.35;
-      TILT.seen=true;
-    });
-    TILT.on=true;
-  }catch(e){TILT.denied=true}
-};
-async function loadIO(){
-  if(io)return io;
-  const m=await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
-  io=m.io;return io;
-}
-import*as T from'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{RoomEnvironment}from'three/addons/environments/RoomEnvironment.js';import{MeshoptDecoder}from'three/addons/libs/meshopt_decoder.module.js';
-const ROUTE=[[898,100,32169],[451,143,32030],[-13058,-144,27468],[-22043,-213,24600],[-30346,-139,22687],[-33265,-139,22287],[-35446,-138,22232],[-37433,-138,22456],[-39453,-138,23008],[-44188,-135,24876],[-46797,-135,25764],[-52632,-135,27506],[-55563,-134,28072],[-57982,-134,28211],[-60730,-136,27781],[-64248,-139,26653],[-67447,-135,25153],[-69440,-149,24004],[-72178,-198,22114],[-74376,-223,20264],[-77291,-6,17056],[-78656,438,14930],[-79860,1045,12476],[-80886,1754,9896],[-82334,2464,6206],[-83930,3924,1912],[-85556,5417,-3507],[-86735,6869,-8434],[-87399,7704,-12391],[-87555,8521,-16541],[-86746,9236,-22150],[-85349,9873,-27511],[-83186,10405,-33447],[-79493,10675,-42425],[-77270,11051,-47217],[-74507,11636,-51804],[-72980,11927,-54352],[-71554,12104,-57522],[-70415,12307,-61667],[-69738,12609,-65758],[-69752,12777,-68653],[-70327,12810,-71433],[-71396,12812,-74292],[-72595,12810,-77047],[-74027,12834,-81207],[-75350,12954,-85947],[-75751,13020,-88022],[-75913,13147,-90778],[-75529,13334,-93595],[-74781,13566,-96481],[-73707,13821,-99349],[-72400,14072,-102014],[-70786,14324,-104639],[-68894,14587,-107139],[-66800,14842,-109482],[-64677,15071,-111554],[-62458,15272,-113327],[-59088,15533,-115483],[-55280,15752,-117374],[-51322,15951,-118942],[-47352,16068,-120117],[-42843,16104,-121085],[-38658,16065,-121725],[-33949,15888,-122099],[-29873,15626,-122035],[-24427,15038,-121331],[-18940,14362,-120057],[-15058,13786,-118981],[-12250,13442,-117675],[-10466,13228,-116325],[-9068,13056,-114845],[-7793,12925,-113312],[-6408,12807,-111110],[-5556,12695,-109313],[-4956,12584,-107103],[-4943,12513,-105775],[-5037,12443,-104465],[-5374,12382,-103088],[-6195,12254,-100620],[-8142,11954,-95845],[-9075,11781,-93760],[-11030,11222,-89877],[-12096,11076,-87281],[-12654,10784,-84574],[-12852,10492,-81746],[-12746,10188,-78884],[-12296,9861,-76242],[-11248,9502,-73644],[-9574,9113,-71506],[-6617,8485,-68513],[-4755,8038,-66389],[-1071,7042,-61727],[1522,6042,-56908],[1830,5346,-52714],[1304,4700,-48544],[1416,4358,-45819],[2140,4120,-43015],[3104,3961,-40189],[4416,3833,-37560],[6089,3688,-35397],[8378,3548,-33872],[11079,3427,-32768],[13971,3265,-31998],[16822,3002,-31367],[20143,2576,-31033],[27873,1021,-30865],[33645,357,-30608],[36285,116,-30267],[38442,-9,-29460],[40265,-98,-27965],[41629,-110,-26049],[45856,29,-18267],[49634,51,-11646],[51558,85,-8776],[54503,361,-6492],[63891,1391,671],[69262,2050,4986],[73567,2497,9175],[76197,2658,12187],[77585,2760,14106],[80111,608,46400],[79968,137,52773],[79608,-164,57471],[78779,-376,61060],[77958,-415,62752],[76844,-414,65048],[75926,-407,66580],[74715,-370,68644],[73270,-341,70899],[67443,-282,79997],[61622,-252,90576],[57195,-234,98517],[53259,-217,105716],[51383,-211,108915],[49775,-196,111081],[48197,-201,112536],[46357,-203,113789],[43619,-189,115116],[41690,-184,115549],[39885,-181,115590],[38683,-179,115361],[37548,-178,114863],[35119,-176,113556],[32708,-175,111873],[27709,-172,107967],[20268,-163,102267],[16308,-165,100100],[12203,-165,97464],[9747,-164,95824],[7074,-163,93941],[4794,-162,92205],[3262,-158,90801],[2703,-159,89913],[1724,-158,87751],[984,-156,84908],[734,-156,81998],[1041,-155,79346],[2103,-154,76972],[4273,-154,74285],[7198,-154,70822],[14705,-128,62101],[17831,-155,58237],[20584,-157,54338],[21726,-156,51862],[21928,-155,49875],[21679,-155,47724],[20990,-155,45294],[19926,-154,42890],[18797,-153,41124],[17925,-156,40182],[16288,-153,38881],[14584,-151,37893],[9318,-369,35427],[1454,100,32374]],GRID={"pos":[4638,1455,32625],"h":-1.9336};
-const $=i=>document.getElementById(i),st=$('st');let fm='/models/asphalt_injection_-_chamonixalps.glb',fc=null;
-let netSocket=null,netRoom=null,netPlayerId=null,netPlayers=new Map(),netEnabled=false;
-let netHostId=null;
-let netReady=false;
-let netPhase='lobby';
-let netLobbyState=null;
-let netRaceStartPending=false;
-let netStartRaceHandler=null;
-let netRaceTimer=null;
-let netCountdownInterval=null;
-let netStartAt=0;
-let netRaceStarted=false;
-function setNetStatus(t){$('netStatus').textContent=t}
-function renderNetLobby(state){
-  if(!state)return;
-
-  netLobbyState=state;
-  netHostId=state.hostId;
-  netPhase=state.phase||'lobby';
-
-  const players=state.players||[];
-  const me=players.find(p=>p.id===netPlayerId);
-  if(me)netReady=me.ready===true;
-
-  let panel=document.getElementById('chamNetLobby');
-
-  if(!panel){
-    panel=document.createElement('div');
-    panel.id='chamNetLobby';
-    Object.assign(panel.style,{
-      position:'fixed',
-      top:'15px',
-      left:'15px',
-      right:'auto',
-      bottom:'auto',
-      transform:'none',
-      margin:'0',
-      zIndex:'99999',
-      width:'290px',
-      maxWidth:'calc(100vw - 30px)',
-      padding:'16px',
-      background:'#111827',
-      color:'#fff',
-      border:'1px solid #374151',
-      borderRadius:'12px',
-      fontFamily:'Arial,sans-serif',
-      boxShadow:'0 8px 30px #0009'
-    });
-    panel.innerHTML=`
-      <div style="font-size:18px;font-weight:bold;margin-bottom:5px">
-        CHAMONIX MULTIPLAYER
+<main id="menu">
+  <div class="menu-shell">
+    <section class="menu-hero">
+      <svg class="mountains" viewBox="0 0 550 230" aria-hidden="true" preserveAspectRatio="none">
+        <path fill="#597394" d="m0 169 95-73 41 21L243 29l65 65 40-25 92 80 51-39 59 53v67H0Z"/>
+        <path fill="#c2d6e8" d="m168 90 75-61 43 43-30-13-19 13-17-10ZM321 91l27-22 35 30-27-10-11 8Z"/>
+        <path fill="#14263b" d="m0 198 111-46 89 29 90-46 118 48 142-27v74H0Z"/>
+      </svg>
+      <svg class="logo" aria-hidden="true"><use href="#chamLogo"/></svg>
+      <div>
+        <div class="overline">Alpine racing series</div>
+        <h1>Chamonix<br><span>Racing</span></h1>
+        <p>Eleven cars. One Alpine circuit. Find your line.</p>
       </div>
-      <div id="chamLobbyRoom" style="color:#9ca3af;margin-bottom:12px"></div>
-      <div id="chamLobbyPlayers"></div>
-      <div id="chamLobbyStatus" style="margin:12px 0;color:#fbbf24"></div>
-      <button id="chamReadyBtn" style="width:100%;padding:11px;margin-bottom:8px;background:#2563eb;color:white;border:0;border-radius:7px;font-weight:bold;cursor:pointer">
-        READY
-      </button>
-      <button id="chamStartBtn" style="width:100%;padding:11px;background:#16a34a;color:white;border:0;border-radius:7px;font-weight:bold;cursor:pointer;display:none">
-        START RACE
-      </button>
-    `;
+      <div class="badges"><span>CHAMONIX ALPS</span><span>SOLO + ONLINE</span></div>
+    </section>
 
-    document.body.appendChild(panel);
-   document.getElementById('chamReadyBtn').onclick=()=>{
-  TILT.enable();
-  if(!netSocket||netPhase!=='lobby')return;
+    <section class="menu-card" aria-labelledby="menuTitle">
+      <div><div class="overline">Race setup</div><h2 id="menuTitle">Hit the circuit</h2></div>
+      <label>Race length
+        <select id="laps">
+          <option value="1">1 lap</option>
+          <option value="3" selected>3 laps</option>
+          <option value="5">5 laps</option>
+        </select>
+      </label>
+      <button id="go" type="button" class="primary">OPEN GARAGE <span aria-hidden="true">→</span></button>
+      <details class="online" id="online">
+        <summary>Online multiplayer</summary>
+        <div class="online-fields">
+          <label>Player name <input id="playerName" maxlength="18" placeholder="Racer" autocomplete="off"></label>
+          <label>Room code <input id="roomCode" maxlength="8" value="CHAMONIX" autocomplete="off" autocapitalize="characters"></label>
+          <div class="room-actions">
+            <button id="hostRoom" type="button">CREATE ROOM</button>
+            <button id="joinRoom" type="button">JOIN ROOM</button>
+          </div>
+          <button id="leaveRoom" type="button" hidden>LEAVE ROOM</button>
+          <div id="netStatus" class="small" role="status">Create or join a room to race with friends.</div>
+        </div>
+      </details>
+      <div id="st" class="small" role="status">Chamonix Alps · Ready to race</div>
+    </section>
+  </div>
+</main>
 
-  const garage=document.getElementById('garage');
+<section id="garage" aria-label="Car garage" hidden>
+  <div id="gv"></div>
+  <div class="garage-brand">
+    <svg class="logo" aria-hidden="true"><use href="#chamLogo"/></svg>
+    <div class="overline">Chamonix / Garage</div>
+  </div>
+  <div id="gp">
+    <div class="overline" id="garageIndex">Car collection</div>
+    <h2 id="gn">Garage</h2>
+    <span class="free">AVAILABLE · FREE</span>
+    <div id="gs"></div>
+    <div id="gw" class="small" role="status"></div>
+    <div class="garage-actions">
+      <button id="gsel" type="button" disabled>SELECT CAR</button>
+      <button id="gdrive" type="button" class="primary" disabled>DRIVE SELECTED CAR</button>
+      <button id="garageBack" type="button">BACK TO MENU</button>
+    </div>
+    <div class="small">Drag to orbit. Scroll to zoom.</div>
+  </div>
+  <div id="gl" aria-label="Browse cars"></div>
+</section>
 
-  if(!sel||!garage||garage.style.display==='none'){
-    setNetStatus('Open the garage and select your car before pressing READY.');
-    return;
+<section id="lobby" aria-label="Multiplayer lobby" hidden>
+  <div class="overline" id="lobbyRoom">Online lobby</div>
+  <div id="lobbyList"></div>
+  <div id="lobbyStatus" class="small" role="status"></div>
+  <button id="ready" type="button">READY</button>
+  <button id="hostStart" class="primary" type="button" hidden>START RACE</button>
+</section>
+
+<div id="loading" hidden>
+  <svg class="logo" aria-hidden="true"><use href="#chamLogo"/></svg>
+  <h2 id="loadTitle">Loading the circuit</h2>
+  <p id="loadText" class="small" role="status"></p>
+  <button id="loadBack" type="button" hidden>BACK TO MENU</button>
+</div>
+
+<div id="hud" hidden><span id="sp">0</span><small> km/h</small></div>
+<div id="help" hidden>W/S gas · brake · A/D steer<br>R respawn · L route · C camera · M mute · N walls · F2 diagnostics</div>
+<div id="rh" hidden></div>
+<div id="nav" hidden><div id="arw">▲</div><div id="ad"></div></div>
+<canvas id="mm" width="180" height="180" hidden></canvas>
+<div id="cd" aria-live="polite"></div>
+<div id="debug" hidden></div>
+<section id="res" aria-label="Race results" hidden></section>
+
+<div id="mobileControls">
+  <div class="pedals">
+    <button id="brake" type="button">BRAKE</button>
+    <button id="gas" type="button">GAS</button>
+  </div>
+  <button id="wheel" type="button" aria-label="Steering wheel. Press either side or drag left and right.">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" stroke-width="8"/>
+      <path d="M13 44h74M50 50v39" stroke="currentColor" stroke-width="7"/>
+      <circle cx="50" cy="50" r="12" fill="currentColor"/>
+      <path d="M42 20h16" stroke="#ff5a50" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+  </button>
+</div>
+
+<div id="rotate">
+  <strong>↻ Rotate your device</strong>
+  <p>Turn your phone sideways to drive.</p>
+</div>
+
+<script>
+window.__chamBooted = false;
+window.__chamBootError = function (message) {
+  const el = document.getElementById('st');
+  if (el) el.textContent = message;
+};
+setTimeout(function () {
+  if (!window.__chamBooted) {
+    window.__chamBootError('The game could not start. Check your connection and reload.');
   }
+}, 18000);
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 
-  netSocket.emit('room:ready',!netReady,reply=>{
-    if(!reply||!reply.ok){
-      setNetStatus(reply?.error||'Could not change ready status.');
-      return;
-    }
+<script type="module">
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-    netReady=reply.ready;
-  });
+window.__chamBooted = true;
+
+const $ = id => document.getElementById(id);
+const S = 0.005;
+const MAP_FILE = '/models/asphalt_injection_-_chamonixalps.glb';
+const SERVER = 'https://chamonix-racing.onrender.com';
+const GRID = { pos: [4638,1455,32625], yaw: -1.9336 };
+
+const ROUTE = [
+  [898,100,32169],[451,143,32030],[-13058,-144,27468],[-22043,-213,24600],
+  [-30346,-139,22687],[-33265,-139,22287],[-35446,-138,22232],[-37433,-138,22456],
+  [-39453,-138,23008],[-44188,-135,24876],[-46797,-135,25764],[-52632,-135,27506],
+  [-55563,-134,28072],[-57982,-134,28211],[-60730,-136,27781],[-64248,-139,26653],
+  [-67447,-135,25153],[-69440,-149,24004],[-72178,-198,22114],[-74376,-223,20264],
+  [-77291,-6,17056],[-78656,438,14930],[-79860,1045,12476],[-80886,1754,9896],
+  [-82334,2464,6206],[-83930,3924,1912],[-85556,5417,-3507],[-86735,6869,-8434],
+  [-87399,7704,-12391],[-87555,8521,-16541],[-86746,9236,-22150],[-85349,9873,-27511],
+  [-83186,10405,-33447],[-79493,10675,-42425],[-77270,11051,-47217],[-74507,11636,-51804],
+  [-72980,11927,-54352],[-71554,12104,-57522],[-70415,12307,-61667],[-69738,12609,-65758],
+  [-69752,12777,-68653],[-70327,12810,-71433],[-71396,12812,-74292],[-72595,12810,-77047],
+  [-74027,12834,-81207],[-75350,12954,-85947],[-75751,13020,-88022],[-75913,13147,-90778],
+  [-75529,13334,-93595],[-74781,13566,-96481],[-73707,13821,-99349],[-72400,14072,-102014],
+  [-70786,14324,-104639],[-68894,14587,-107139],[-66800,14842,-109482],[-64677,15071,-111554],
+  [-62458,15272,-113327],[-59088,15533,-115483],[-55280,15752,-117374],[-51322,15951,-118942],
+  [-47352,16068,-120117],[-42843,16104,-121085],[-38658,16065,-121725],[-33949,15888,-122099],
+  [-29873,15626,-122035],[-24427,15038,-121331],[-18940,14362,-120057],[-15058,13786,-118981],
+  [-12250,13442,-117675],[-10466,13228,-116325],[-9068,13056,-114845],[-7793,12925,-113312],
+  [-6408,12807,-111110],[-5556,12695,-109313],[-4956,12584,-107103],[-4943,12513,-105775],
+  [-5037,12443,-104465],[-5374,12382,-103088],[-6195,12254,-100620],[-8142,11954,-95845],
+  [-9075,11781,-93760],[-11030,11222,-89877],[-12096,11076,-87281],[-12654,10784,-84574],
+  [-12852,10492,-81746],[-12746,10188,-78884],[-12296,9861,-76242],[-11248,9502,-73644],
+  [-9574,9113,-71506],[-6617,8485,-68513],[-4755,8038,-66389],[-1071,7042,-61727],
+  [1522,6042,-56908],[1830,5346,-52714],[1304,4700,-48544],[1416,4358,-45819],
+  [2140,4120,-43015],[3104,3961,-40189],[4416,3833,-37560],[6089,3688,-35397],
+  [8378,3548,-33872],[11079,3427,-32768],[13971,3265,-31998],[16822,3002,-31367],
+  [20143,2576,-31033],[27873,1021,-30865],[33645,357,-30608],[36285,116,-30267],
+  [38442,-9,-29460],[40265,-98,-27965],[41629,-110,-26049],[45856,29,-18267],
+  [49634,51,-11646],[51558,85,-8776],[54503,361,-6492],[63891,1391,671],
+  [69262,2050,4986],[73567,2497,9175],[76197,2658,12187],[77585,2760,14106],
+  [80111,608,46400],[79968,137,52773],[79608,-164,57471],[78779,-376,61060],
+  [77958,-415,62752],[76844,-414,65048],[75926,-407,66580],[74715,-370,68644],
+  [73270,-341,70899],[67443,-282,79997],[61622,-252,90576],[57195,-234,98517],
+  [53259,-217,105716],[51383,-211,108915],[49775,-196,111081],[48197,-201,112536],
+  [46357,-203,113789],[43619,-189,115116],[41690,-184,115549],[39885,-181,115590],
+  [38683,-179,115361],[37548,-178,114863],[35119,-176,113556],[32708,-175,111873],
+  [27709,-172,107967],[20268,-163,102267],[16308,-165,100100],[12203,-165,97464],
+  [9747,-164,95824],[7074,-163,93941],[4794,-162,92205],[3262,-158,90801],
+  [2703,-159,89913],[1724,-158,87751],[984,-156,84908],[734,-156,81998],
+  [1041,-155,79346],[2103,-154,76972],[4273,-154,74285],[7198,-154,70822],
+  [14705,-128,62101],[17831,-155,58237],[20584,-157,54338],[21726,-156,51862],
+  [21928,-155,49875],[21679,-155,47724],[20990,-155,45294],[19926,-154,42890],
+  [18797,-153,41124],[17925,-156,40182],[16288,-153,38881],[14584,-151,37893],
+  [9318,-369,35427],[1454,100,32374]
+];
+
+const CARS = [
+  ['mercedes','Mercedes-AMG GT3 Red Bull',[9,8,9,9,9,6],'mercedes-amg_gt3_red_bull_racing.glb'],
+  ['veilside','Mazda RX-7 Veilside',[7,8,7,8,8,9],'1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb'],
+  ['panspeed','Mazda RX-7 Panspeed',[8,8,8,8,8,8],'grid_autosport_mazda_rx-7_panspeed_fd3s.glb',4.5,null,'Model front direction has not been verified.'],
+  ['audi','Audi R8 V10 Spyder',[9,9,8,8,8,6],'2013_audi_r8_v10_spyder.glb'],
+  ['bmw','BMW M4 Widebody',[8,8,8,8,8,8],'bmw_m4_widebody__www.vecarz.com.glb'],
+  ['rb22','Red Bull RB22 (F1)',[9,9,9,9,10,4],'2026_redbull_rb22.glb',5.4,-0.03246],
+  ['mistral','Bugatti W16 Mistral',[9,8,7,7,7,7],'bugatti_w16_mistral.glb',4.7,-0.00005],
+  ['supra_mk4','Toyota Supra MK4',[8,8,7,8,7,9],'toyota_supra_mk4.glb',4.55,0.0094],
+  ['wraith','Rolls-Royce Wraith',[8,8,8,6,7,7],'rolls_royce_wraith.glb',5.3,0.00107,'Low-detail model without textures.'],
+  ['aventador','Lamborghini Aventador SVJ Roadster',[9,9,8,8,8,7],'lamborghini_aventador_svj_roadster.glb',4.94,0.0493,'Large model: it may take longer to load.'],
+  ['porsche','Porsche 911 GT3 R (992)',[8,8,9,9,9,6],'2024_porsche_992_gt3_r.glb',4.6,0.0002]
+].map(([key,name,stats,file,length=4.5,floor=null,note='']) =>
+  ({key,name,stats,url:'/models/'+file,length,floor,note}));
+const CAR_BY_URL = new Map(CARS.map(c => [c.url,c]));
+const STAT_NAMES = ['Top speed','Acceleration','Braking','Handling','Grip','Drifting'];
+
+const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+const fmt = seconds => {
+  if (!Number.isFinite(seconds)) return '--:--.---';
+  const ms = Math.max(0, Math.round(seconds*1000));
+  return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+
+    '.'+String(ms%1000).padStart(3,'0');
+};
+function read(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function save(key,value) { try { localStorage.setItem(key,value); } catch {} }
+if (['1','3','5'].includes(read('chamLaps'))) $('laps').value = read('chamLaps');
+$('laps').onchange = () => save('chamLaps',$('laps').value);
+if (read('chamName')) $('playerName').value = read('chamName');
+
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+const loadModel = (url,progress) => loader.loadAsync(url, progress);
+
+let selected = CARS.find(c => c.key === read('selCar')) || null;
+let closeGarage = null;
+let currentRace = null;
+let sceneLoading = false;
+let audio = null;
+const net = {
+  socket:null, room:null, id:null, host:null, ready:false, phase:'lobby',
+  roster:[], cars:new Map(), countdown:null, startTimer:null, pendingStart:null, joining:false
 };
 
-    document.getElementById('chamStartBtn').onclick=()=>{
-      if(!netSocket||netPhase!=='lobby')return;
-
-      netSocket.emit('race:start',{},reply=>{
-        if(!reply||!reply.ok){
-          setNetStatus(reply?.error||'Could not start race.');
-        }
-      });
-    };
+function setConnectionStatus(text) { $('netStatus').textContent = text; }
+function setLobbyStatus(text) { $('lobbyStatus').textContent = text; }
+function syncLobby() {
+  const visible = Boolean(net.room) && !$('garage').hidden && !sceneLoading && !currentRace;
+  $('lobby').hidden = !visible;
+  if (!net.room) return;
+  $('lobbyRoom').textContent = 'Room · '+net.room;
+  const me = net.roster.find(p => p.id === net.id);
+  if (me) net.ready = me.ready === true;
+  $('lobbyList').replaceChildren();
+  for (const player of net.roster) {
+    const row = document.createElement('div');
+    row.className = 'lobby-row';
+    const name = document.createElement('span');
+    name.textContent = (player.name || 'Racer')+
+      (player.id===net.host?' · HOST':'')+(player.id===net.id?' · YOU':'');
+    const status = document.createElement('span');
+    status.textContent = player.ready?'READY':'WAITING';
+    status.style.color = player.ready?'#86e4ab':'#ffc078';
+    row.append(name,status);
+    $('lobbyList').append(row);
   }
+  const allReady = net.roster.length > 0 && net.roster.every(p => p.ready === true);
+  $('ready').disabled = !selected || net.phase !== 'lobby' || !net.socket?.connected;
+  $('ready').textContent = net.ready?'NOT READY':'READY';
+  $('hostStart').hidden = net.id !== net.host;
+  $('hostStart').disabled = !allReady || net.phase !== 'lobby' || !net.socket?.connected;
+  setLobbyStatus(!selected?'Select a car to get ready.':
+    allReady?'Everyone is ready. The host can start.':'Waiting for all racers to be ready.');
+}
 
-  document.getElementById('chamLobbyRoom').textContent=
-    'Room: '+(netRoom||'');
-
-  const list=document.getElementById('chamLobbyPlayers');
-  list.replaceChildren();
-
-  players.forEach((p,index)=>{
-    const line=document.createElement('div');
-
-    Object.assign(line.style,{
-      display:'flex',
-      justifyContent:'space-between',
-      padding:'7px 0',
-      borderBottom:'1px solid #374151',
-      fontSize:'13px'
-    });
-
-    const name=document.createElement('span');
-    name.textContent=(p.name||'Racer')+
-      (p.id===netHostId?' (HOST)':'')+
-      (p.id===netPlayerId?' (YOU)':'');
-
-    const status=document.createElement('span');
-    status.textContent=p.ready?'READY':'NOT READY';
-    status.style.color=p.ready?'#4ade80':'#f87171';
-
-    line.append(name,status);
-    list.appendChild(line);
-  });
-
-  const allReady=players.length>0&&players.every(p=>p.ready===true);
-  const readyBtn=document.getElementById('chamReadyBtn');
-  const startBtn=document.getElementById('chamStartBtn');
-  const lobbyStatus=document.getElementById('chamLobbyStatus');
-
-  readyBtn.textContent=netReady?'NOT READY':'READY';
-  readyBtn.disabled=netPhase!=='lobby';
-  readyBtn.style.opacity=readyBtn.disabled?'.5':'1';
-
-  const isHost=netPlayerId===netHostId;
-  startBtn.style.display=isHost?'block':'none';
-  startBtn.disabled=netPhase!=='lobby'||!allReady;
-  startBtn.style.opacity=startBtn.disabled?'.5':'1';
-
-  if(netPhase==='lobby'){
-    lobbyStatus.textContent=allReady
-      ?'Everyone is ready. Host can start!'
-      :'Waiting for all players to be ready...';
-  }else if(netPhase==='countdown'){
-    lobbyStatus.textContent='Race starting...';
-  }else{
-    lobbyStatus.textContent='Race in progress!';
+function updatePlayer(data) {
+  if (data?.id && data.id !== net.id) {
+    net.cars.set(data.id,{...net.cars.get(data.id),...data});
   }
 }
 
-function installNetListeners(){
-  if(!netSocket||netSocket._chamonixListenersInstalled)return;
+function clearCountdown() {
+  clearInterval(net.countdown);
+  clearTimeout(net.startTimer);
+  net.countdown = net.startTimer = null;
+}
 
-  netSocket._chamonixListenersInstalled=true;
+function scheduleStart(startAt) {
+  if (!Number.isFinite(startAt)) return;
+  clearCountdown();
+  net.phase = 'countdown';
+  const tick = () => {
+    const seconds = Math.max(0,Math.ceil((startAt-Date.now())/1000));
+    $('cd').textContent = seconds ? String(seconds) : '';
+  };
+  tick();
+  net.countdown = setInterval(tick,90);
+  net.startTimer = setTimeout(() => startOnlineRace(startAt),Math.max(0,startAt-Date.now()));
+}
 
-  function launchSynchronizedRace(){
-    if(netRaceStarted)return;
+function startOnlineRace(startedAt) {
+  clearCountdown();
+  net.phase = 'racing';
+  if (currentRace) currentRace.begin();
+  else net.pendingStart = Number.isFinite(startedAt) ? startedAt : Date.now();
+}
 
-    netRaceStarted=true;
-    netPhase='racing';
+function raceProblem(text) {
+  currentRace?.halt();
+  $('loading').hidden = false;
+  $('loadTitle').textContent = 'Race interrupted';
+  $('loadText').textContent = text;
+  $('loadBack').hidden = false;
+  $('lobby').hidden = true;
+  $('cd').textContent = '';
+}
+$('loadBack').onclick = () => location.reload();
 
-    if(netRaceTimer){
-      clearTimeout(netRaceTimer);
-      netRaceTimer=null;
+function installSocketListeners(socket) {
+  socket.on('room:state',state => {
+    if (!state) return;
+    net.host = state.hostId ?? net.host;
+    net.roster = Array.isArray(state.players) ? state.players : [];
+    if (!sceneLoading && !currentRace) net.phase = state.phase || 'lobby';
+    syncLobby();
+  });
+  socket.on('room:players',list => {
+    if (!Array.isArray(list)) return;
+    const ids = new Set(list.map(p => p?.id));
+    for (const id of net.cars.keys()) if (!ids.has(id)) net.cars.delete(id);
+    for (const player of list) updatePlayer(player);
+  });
+  socket.on('player:state',updatePlayer);
+  socket.on('player:left',id => net.cars.delete(id));
+  socket.on('room:count',n => {
+    if (net.room) setConnectionStatus('Room '+net.room+' · '+n+' racer(s).');
+  });
+  socket.on('room:host-changed',data => {
+    if (data?.hostId) { net.host = data.hostId; syncLobby(); }
+  });
+  socket.on('race:prepare',() => {
+    if (!net.room || sceneLoading || currentRace) return;
+    if (!selected) { setLobbyStatus('Select a car before starting.'); return; }
+    clearCountdown();
+    net.pendingStart = null;
+    net.phase = 'loading';
+    startSelectedRace(true);
+  });
+  socket.on('race:loading',data => {
+    const message = 'Loading scenes · '+(data?.loaded ?? 0)+' / '+(data?.total ?? '?')+' racers ready';
+    if (currentRace?.state === 'waiting' || sceneLoading) $('loadText').textContent = message;
+  });
+  socket.on('race:countdown',data => scheduleStart(data?.startAt));
+  socket.on('race:started',data => startOnlineRace(data?.startedAt));
+  socket.on('race:progress',data => {
+    if (Array.isArray(data?.players)) for (const player of data.players) updatePlayer(player);
+  });
+  socket.on('race:player-finished',data => {
+    if (!data) return;
+    const status = $('resultStatus');
+    if (status) status.textContent = data.finishedPlayers+' / '+data.totalPlayers+' racers finished.';
+  });
+  socket.on('race:results',data => {
+    const status = $('resultStatus');
+    if (status && data) status.textContent = data.finishedPlayers+' / '+data.totalPlayers+' racers finished.';
+  });
+  socket.on('race:complete',data => {
+    if (!Array.isArray(data?.results)) return;
+    net.phase = 'finished';
+    const panel = $('res');
+    const title = document.createElement('h2');
+    title.textContent = 'Multiplayer results';
+    panel.replaceChildren(title);
+    for (const result of data.results) {
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.textContent = '#'+result.position+' · '+(result.name || 'Racer')+
+        ' — '+fmt(Number.isFinite(result.finishTime)?result.finishTime/1000:null);
+      panel.append(row);
     }
+    addResultButton('BACK TO MENU',() => location.reload(),true);
+    panel.hidden = false;
+  });
+  socket.on('race:cancelled',data => {
+    clearCountdown();
+    net.pendingStart = null;
+    net.phase = 'lobby';
+    net.ready = false;
+    if (sceneLoading || currentRace) raceProblem(data?.reason || 'The server cancelled the race.');
+    else syncLobby();
+  });
+  socket.on('disconnect',() => {
+    if (net.socket !== socket || !net.room) return;
+    net.ready = false;
+    clearCountdown();
+    if (sceneLoading || currentRace) raceProblem('Connection lost. Return to the menu and rejoin the room.');
+    else { leaveRoom(); setConnectionStatus('Connection lost. Create or join a room again.'); }
+  });
+}
 
-    if(netCountdownInterval){
-      clearInterval(netCountdownInterval);
-      netCountdownInterval=null;
-    }
-
-    if(typeof netStartRaceHandler==='function'){
-      netStartRaceHandler();
-    }else{
-      netRaceStartPending=true;
-    }
-  }
-
-  function scheduleRaceStart(startAt){
-    netStartAt=startAt;
-
-    if(netRaceTimer)clearTimeout(netRaceTimer);
-    if(netCountdownInterval)clearInterval(netCountdownInterval);
-
-    const updateCountdown=()=>{
-      const remaining=Math.max(0,netStartAt-Date.now());
-      const seconds=Math.ceil(remaining/1000);
-
-      $('cd').textContent=remaining>0?String(seconds):'GO!';
-    };
-
-    updateCountdown();
-    netCountdownInterval=setInterval(updateCountdown,100);
-
-    netRaceTimer=setTimeout(()=>{
-      launchSynchronizedRace();
-      $('cd').textContent='GO!';
-      setTimeout(()=>{
-        if($('cd').textContent==='GO!')$('cd').textContent='';
-      },900);
-    },Math.max(0,startAt-Date.now()));
-  }
-
-  netSocket.on('room:players',list=>{
-    netPlayers.clear();
-
-    for(const data of list||[]){
-      if(data&&data.id&&data.id!==netPlayerId){
-        netPlayers.set(data.id,data);
+async function connectRoom(mode) {
+  if (net.joining || net.room) return;
+  const roomCode = $('roomCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8);
+  if (!roomCode) { setConnectionStatus('Enter a room code first.'); return; }
+  const playerName = ($('playerName').value.trim() || 'Racer').slice(0,18);
+  save('chamName',playerName);
+  net.joining = true;
+  $('hostRoom').disabled = $('joinRoom').disabled = $('go').disabled = true;
+  setConnectionStatus('Connecting to the multiplayer server…');
+  try {
+    const {io} = await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
+    const socket = io(SERVER,{transports:['websocket','polling'],timeout:60000,autoConnect:false});
+    net.socket = socket;
+    installSocketListeners(socket);
+    await new Promise((resolve,reject) => {
+      const timer = setTimeout(() => done(new Error('Server connection timed out.')),60000);
+      function onConnect() { done(); }
+      function onError(error) { done(error); }
+      function done(error) {
+        clearTimeout(timer);
+        socket.off('connect',onConnect);
+        socket.off('connect_error',onError);
+        if (error) reject(error); else resolve();
       }
-    }
-  });
-
-  netSocket.on('room:state',state=>{
-    renderNetLobby(state);
-  });
-
-  netSocket.on('player:state',data=>{
-    if(data&&data.id&&data.id!==netPlayerId){
-      netPlayers.set(data.id,data);
-    }
-  });
-
-  netSocket.on('player:left',id=>{
-    netPlayers.delete(id);
-  });
-
-  netSocket.on('room:count',n=>{
-    if(netRoom){
-      setNetStatus('Connected · Room '+netRoom+' · '+n+' player(s).');
-    }
-  });
-
-  netSocket.on('room:host-changed',data=>{
-    if(data?.hostId){
-      netHostId=data.hostId;
-    }
-  });
-
-  // HOST HAS STARTED PREPARING THE RACE.
-  // Everyone automatically enters the selected car.
-  netSocket.on('race:prepare',()=>{
-    netPhase='loading';
-    netRaceStarted=false;
-    netRaceStartPending=false;
-
-    if(netRaceTimer)clearTimeout(netRaceTimer);
-    if(netCountdownInterval)clearInterval(netCountdownInterval);
-
-    setNetStatus('Race preparation started. Loading map and cars...');
-
-    const garage=$('garage');
-    const drive=$('gdrive');
-
-    if(sel&&garage&&drive&&
-       garage.style.display!=='none'&&
-       !drive.disabled){
-
-      drive.click();
-
-    }else{
-      setNetStatus('Cannot enter race: select a car and return to the garage.');
-    }
-  });
-
-  // SERVER REPORTS HOW MANY PLAYERS HAVE LOADED.
-  netSocket.on('race:loading',data=>{
-    setNetStatus(
-      'Loading race: '+data.loaded+'/'+data.total+' players ready.'
-    );
-
-    const status=$('chamLobbyStatus');
-    if(status){
-      status.textContent=
-        'Loading racing scenes: '+data.loaded+'/'+data.total;
-    }
-  });
-
-  // SHARED SERVER COUNTDOWN.
-  netSocket.on('race:countdown',data=>{
-    netPhase='countdown';
-
-    if(!data||!Number.isFinite(data.startAt))return;
-
-    setNetStatus('All players loaded. Synchronized countdown started!');
-
-    const panel=$('chamNetLobby');
-    if(panel)panel.style.display='none';
-
-    scheduleRaceStart(data.startAt);
-  });
-
-  // SERVER CONFIRMS THAT THE RACE HAS STARTED.
-  netSocket.on('race:started',data=>{
-    netPhase='racing';
-
-    if(data&&Number.isFinite(data.startedAt)){
-      netStartAt=data.startedAt;
-    }
-
-    const panel=$('chamNetLobby');
-    if(panel)panel.style.display='none';
-
-    setNetStatus('RACE STARTED!');
-
-    // Normally the shared local timer already starts the race.
-    // This is a fallback if the server event arrives first.
-    if(!netRaceStarted){
-      launchSynchronizedRace();
-    }
-  });
-
-  // LIVE MULTIPLAYER PROGRESS.
-  netSocket.on('race:progress',data=>{
-    if(!data||!Array.isArray(data.players))return;
-
-    for(const p of data.players){
-      if(p&&p.id&&p.id!==netPlayerId){
-        netPlayers.set(p.id,p);
-      }
-    }
-  });
-
-  // A PLAYER HAS FINISHED.
-  netSocket.on('race:player-finished',data=>{
-    if(data){
-      setNetStatus(
-        (data.name||'A player')+' finished! '+
-        data.finishedPlayers+'/'+data.totalPlayers+' finished.'
-      );
-    }
-  });
-
-  // PARTIAL FINISHING RESULTS.
-  netSocket.on('race:results',data=>{
-    if(data){
-      setNetStatus(
-        'Race results: '+data.finishedPlayers+'/'+
-        data.totalPlayers+' players finished.'
-      );
-    }
-  });
-
-  // FINAL RESULTS FOR EVERYONE.
-  netSocket.on('race:complete',data=>{
-    netPhase='finished';
-
-    if(!data||!Array.isArray(data.results))return;
-
-    const panel=$('res');
-    panel.style.display='grid';
-
-    const heading=document.createElement('h2');
-    heading.textContent='MULTIPLAYER RESULTS';
-    heading.style.margin='0';
-    panel.replaceChildren(heading);
-
-    data.results.forEach(p=>{
-      const row=document.createElement('div');
-      row.style.padding='6px 0';
-      row.style.borderBottom='1px solid #374151';
-      const seconds=Math.max(0,p.finishTime/1000);
-      const time=Math.floor(seconds/60)+':'+
-      (seconds%60).toFixed(3).padStart(6,'0');
-
-row.textContent=
-  '#'+p.position+'  '+p.name+'  —  '+time;
-
-      panel.appendChild(row);
+      socket.once('connect',onConnect);
+      socket.once('connect_error',onError);
+      socket.connect();
     });
-
-    const close=document.createElement('button');
-    close.textContent='CLOSE';
-    close.onclick=()=>panel.style.display='none';
-    panel.appendChild(close);
-  });
-
-  // RACE CANCELLED.
-  netSocket.on('race:cancelled',data=>{
-    netPhase='lobby';
-    netRaceStarted=false;
-    netRaceStartPending=false;
-
-    if(netRaceTimer)clearTimeout(netRaceTimer);
-    if(netCountdownInterval)clearInterval(netCountdownInterval);
-
-    $('cd').textContent='';
-
-    if(netLobbyState){
-      renderNetLobby({
-        ...netLobbyState,
-        phase:'lobby',
-        players:(netLobbyState.players||[]).map(p=>({
-          ...p,
-          ready:false
-        }))
-      });
-    }
-
-    const panel=$('chamNetLobby');
-    if(panel)panel.style.display='block';
-
-    setNetStatus(
-      data?.reason||'Race cancelled. Return to the lobby.'
-    );
-  });
-}
-
-
-async function connectRoom(mode){
-  const room=($('roomCode').value||'CHAMONIX').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8);
-  if(!room&&mode==='join'){setNetStatus('Enter a room code first.');return}
-  setNetStatus('Connecting to online multiplayer server...');
-  try{
-    await loadIO();
-    if(!netSocket){
-      netSocket=io('https://chamonix-racing.onrender.com',{
-       transports:['websocket','polling']
-        });
-      installNetListeners();
-      await new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>reject(new Error('Online server is taking too long to respond. Please try again.')),60000);
-        netSocket.once('connect',()=>{clearTimeout(timer);resolve()});
-        netSocket.once('connect_error',e=>{clearTimeout(timer);reject(e)});
-      });
-    }else{
-      installNetListeners();
-    }
-    const event=mode==='host'?'room:create':'room:join';
-    netSocket.emit(event,{roomCode:room,playerName:($('playerName').value||'Racer').trim().slice(0,18)},reply=>{
-      if(!reply||!reply.ok){setNetStatus(reply?.error||'Could not enter room.');return}
-      netRoom=reply.roomCode;
-      netPlayerId=reply.playerId;
-      netHostId=reply.hostId;
-      netReady=false;
-      netPhase='lobby';
-      netEnabled=true;
-      netPlayers.clear();
-
-const lobby=document.getElementById('chamNetLobby');
-if(lobby)lobby.style.display='block';
-      $('roomCode').value=netRoom;
-      setNetStatus('Connected · Room '+netRoom+' · '+reply.players+' player(s). Share this code with friends.');
-      // Ask the server for a fresh complete roster after the ack. This closes
-      // the race where a room snapshot/state packet arrives during joining.
-      netSocket.emit('room:sync');
-      // Publish our selected car and spawn state immediately; the regular
-      // update loop will keep sending fresh movement state afterward.
-      
-    });
-  }catch(e){
-    setNetStatus('Online connection failed: '+e.message+' Please try again.');
-    netEnabled=false;
+    const event = mode === 'host' ? 'room:create' : 'room:join';
+    const reply = await socket.timeout(15000).emitWithAck(event,{roomCode,playerName});
+    if (!reply?.ok) throw new Error(reply?.error || 'Could not enter the room.');
+    net.room = reply.roomCode;
+    net.id = reply.playerId;
+    net.host = reply.hostId;
+    net.ready = false;
+    net.phase = 'lobby';
+    net.cars.delete(net.id);
+    $('roomCode').value = net.room;
+    $('leaveRoom').hidden = false;
+    $('go').firstChild.textContent = 'OPEN ONLINE GARAGE ';
+    setConnectionStatus('Room '+net.room+' joined. Open the garage, select your car, and press Ready.');
+    socket.emit('room:sync');
+  } catch (error) {
+    leaveRoom();
+    setConnectionStatus(error.message || 'Could not connect. Try again.');
+  } finally {
+    net.joining = false;
+    $('hostRoom').disabled = $('joinRoom').disabled = Boolean(net.room);
+    $('go').disabled = false;
   }
 }
-$('hostRoom').onclick=()=>connectRoom('host');$('joinRoom').onclick=()=>connectRoom('join');try{const ms=localStorage.getItem('chamMapScale'),ml=localStorage.getItem('chamLaps');if(ms)$('sc').value=ms;if(ml&&['1','3','5'].includes(ml))$('laps').value=ml}catch(e){}
-const upd=()=>{$('go').disabled=false};upd();
-$('go').onclick=()=>{TILT.enable();garage().catch(e=>{st.textContent='Error: '+(e.message||e);console.error(e)})};
-const GN2=new Set(['area3_road_group3_wood_0','insb_road_group3_wood_0','insb_road_group2_sidewalk_0']);const GN=new Set(["Object1182_group3_ATLAS_03_0","Object1270_wood.003_0","Object1271_ATLAS_03_0","Object1272_group1_ATLAS_03_0","Object1279_group2_wood.003_0","Object1280_group1_Object1280_group1_0","Object1287_wood.003_0","Object1295_group1_sidewalk_0","Object1296_sidewalk_0","Object1297_group2_wood.001_0","Object1297_sidewalk_0","Object1298_sidewalk_0","Object1303_group2_wood.001_0","Object1309_group2_wood.001_0","Object1309_group4_Object1309_group4_0","Object1315_group3_wood.003_0","Object1316_group4_wood.001_0","Object1323_sidewalk_0","Object1325_group1_Object1325_group1_0","area3_road_group3_wood_0","insb_road_group2_sidewalk_0","insb_road_group3_wood_0"]);const HELP=/CENTER_ROUTE|_customspline|^traffic_|^shortcut|camera_customspline|^Sun_sun/,GROUND=new Set(['asphalt','insb_road','insb_road_group1','area1_road_group1','shortcut']);
-let ST={acc:18,top:75,brk:38,hnd:1.6},sel=null;
-const CARS=[['mercedes','Mercedes-AMG GT3 Red Bull',[9,8,9,9,9,6],''],
-['veilside','Mazda RX-7 Veilside',[7,8,7,8,8,9],''],
-['panspeed','Mazda RX-7 Panspeed',[8,8,8,8,8,8],'Note: front direction not verified, it may face backwards.'],
-['audi','Audi R8 V10 Spyder',[9,9,8,8,8,6],''],
-['bmw','BMW M4 Widebody',[8,8,8,8,8,8],''],
-['rb22','Red Bull RB22 (F1)',[9,9,9,9,10,4],'Formula 1 car, 5.4 m long.',5.4,-0.03246],
-['mistral','Bugatti W16 Mistral',[9,8,7,7,7,7],'',4.7,-0.00005],
-['supra_mk4','Toyota Supra MK4',[8,8,7,8,7,9],'',4.55,0.0094],
-['wraith','Rolls-Royce Wraith',[8,8,8,6,7,7],'Low-detail model with no textures.',5.3,0.00107],
-['aventador','Lamborghini Aventador SVJ Roadster',[9,9,8,8,8,7],'Very heavy model (1.27 million triangles, 78 MB): loading can be slow.',4.94,0.0493],
-['porsche','Porsche 911 GT3 R (992)',[8,8,9,9,9,6],'',4.6,0.0002]];
 
-const SL=['Top speed','Acceleration','Braking','Handling','Grip','Drifting'];
-const stOf=r=>({top:60+r[0]*2,acc:12+r[1]*.8,brk:30+r[2],hnd:1.6*r[3]/8});
-const ASSET_FILES={
-mercedes:'/models/mercedes-amg_gt3_red_bull_racing.glb',
-veilside:'/models/1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb',
-panspeed:'/models/grid_autosport_mazda_rx-7_panspeed_fd3s.glb',
-audi:'/models/2013_audi_r8_v10_spyder.glb',
-bmw:'/models/bmw_m4_widebody__www.vecarz.com.glb',
-rb22:'/models/2026_redbull_rb22.glb',
-mistral:'/models/bugatti_w16_mistral.glb',
-supra_mk4:'/models/toyota_supra_mk4.glb',
-wraith:'/models/rolls_royce_wraith.glb',
-aventador:'/models/lamborghini_aventador_svj_roadster.glb',
-porsche:'/models/2024_porsche_992_gt3_r.glb'
-};const fileOf=k=>ASSET_FILES[k]||null;
-function norm(scn,key){const piv=new T.Group();piv.add(scn);piv.rotation.y=key=='mercedes'?-Math.PI/2:0;const h=new T.Group();h.add(piv);const rm=[];scn.traverse(o=>{const mt=o.isMesh?(Array.isArray(o.material)?o.material[0]:o.material):null;if(/underlight/i.test(o.name)||(mt&&/underlight/i.test(mt.name||'')))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));h.updateMatrixWorld(true);let b=new T.Box3().setFromObject(h);const CD=CARS.find(q=>q[0]==key),SF=((CD&&CD[4])||4.5)/b.getSize(new T.Vector3()).z;piv.scale.setScalar(SF);h.updateMatrixWorld(true);b=new T.Box3().setFromObject(h);const c=b.getCenter(new T.Vector3());let by=b.min.y,lo=1e9;scn.traverse(o=>{if(!o.isMesh)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(/tyre|tire|wheel/i.test(o.name+' '+(mt&&mt.name||''))){const bb=new T.Box3().setFromObject(o);if(bb.min.y<lo)lo=bb.min.y}});if(lo<1e8)by=lo;if(CD&&CD[5]!=null)by=CD[5]*SF;piv.position.set(-c.x,-by,-c.z);h.traverse(o=>{if(o.isMesh)o.castShadow=true});return h}
-const disp=o=>o.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();for(const mt of[].concat(m.material)){for(const k in mt){const v=mt[k];if(v&&v.isTexture){if(v.image&&v.image.close)v.image.close();v.dispose()}}mt.dispose()}});
-async function garage(){
-$('menu').style.display='none';$('garage').style.display='block';
-const gv=$('gv'),gl=$('gl'),ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;gv.appendChild(r.domElement);
-const sc=new T.Scene();sc.background=new T.Color(0x0b0d12);sc.fog=new T.Fog(0x0b0d12,14,40);
-sc.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;sc.environmentIntensity=.6;
-const cam=new T.PerspectiveCamera(40,1,.1,100);
-const fl=new T.Mesh(new T.CircleGeometry(9,64),new T.MeshStandardMaterial({color:0x151a24,roughness:.35,metalness:.6}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
-const rg=new T.Mesh(new T.RingGeometry(3.4,3.5,64),new T.MeshBasicMaterial({color:0xff3b30,side:T.DoubleSide}));rg.rotation.x=-Math.PI/2;rg.position.y=.01;sc.add(rg);
-const spt=new T.SpotLight(0xffffff,500,30,.5,.5);spt.position.set(4,9,5);spt.castShadow=true;sc.add(spt,new T.HemisphereLight(0xffffff,0x222233,.4));
-const size=()=>{const w=gv.clientWidth,h=gv.clientHeight;r.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};size();addEventListener('resize',size);
-let az=.6,el=.25,dist=8,drag=false,cur=null,idx=-1,busy=false,lx=0,ly=0;
-r.domElement.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY};addEventListener('pointerup',()=>{drag=false});
-addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-lx)*.008;el=Math.max(.02,Math.min(1.2,el+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
-r.domElement.onwheel=e=>{dist=Math.max(4,Math.min(14,dist+e.deltaY*.005))};
-gl.innerHTML='';CARS.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[1];b.disabled=!fileOf(c[0]);b.onclick=()=>show(i);gl.appendChild(b)});
-const refresh=()=>[...gl.children].forEach((b,k)=>{b.className=(k==idx?'on ':'')+(sel&&sel.i==k?'sel':'')});
-async function show(i){
-if(busy)return;const c=CARS[i],f=fileOf(c[0]);if(!f)return;busy=true;idx=i;
-$('gn').textContent=c[1];$('gs').innerHTML=SL.map((n,k)=>'<div class="bar"><span>'+n+'</span><i><b style="width:'+c[2][k]*10+'%"></b></i></div>').join('');
-$('gsel').textContent=sel&&sel.i==i?'SELECTED \u2713':'SELECT CAR';refresh();
-if(cur){sc.remove(cur);disp(cur);cur=null}
-try{const g=await ld.loadAsync(f,e=>{$('gw').textContent='Loading '+(e.total?Math.round(e.loaded/e.total*100)+'%':'')});cur=norm(g.scene,c[0]);sc.add(cur);$('gw').textContent=c[3]}catch(e){$('gw').textContent='Could not load: '+(e.message||e)}
-busy=false}
-$('gsel').onclick=()=>{if(idx<0)return;sel={i:idx,url:fileOf(CARS[idx][0])};try{localStorage.setItem('selCar',CARS[idx][0])}catch(e){}$('gsel').textContent='SELECTED \u2713';$('gdrive').disabled=false;refresh()};
-$('gdrive').disabled=true;
-$('gdrive').onclick=()=>{TILT.enable();if(!sel)return;fc=sel.url;ST=stOf(CARS[sel.i][2]);r.setAnimationLoop(null);if(cur){sc.remove(cur);disp(cur)}r.dispose();r.forceContextLoss();r.domElement.remove();$('garage').style.display='none';start().catch(e=>{st.textContent='Error: '+(e.message||e);$('menu').style.display='flex'})};
-r.setAnimationLoop(()=>{if(!drag)az+=.004;cam.position.set(Math.sin(az)*Math.cos(el)*dist,.7+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,.7,0);r.render(sc,cam)});
-let saved=null;try{saved=localStorage.getItem('selCar')}catch(e){}
-let first=CARS.findIndex(c=>c[0]==saved&&fileOf(c[0]));if(first<0)first=CARS.findIndex(c=>fileOf(c[0]));
-if(first<0){$('gw').textContent='Car models were not found. Check that the public/models folder is present.';return}
-await show(first);if(saved&&CARS[first][0]==saved){sel={i:first,url:fileOf(saved)};$('gsel').textContent='SELECTED \u2713';$('gdrive').disabled=false;refresh()}
+function leaveRoom() {
+  const socket = net.socket;
+  net.socket = null;
+  net.room = net.id = net.host = net.pendingStart = null;
+  net.ready = false;
+  net.phase = 'lobby';
+  net.roster = [];
+  net.cars.clear();
+  clearCountdown();
+  socket?.disconnect();
+  $('leaveRoom').hidden = true;
+  $('hostRoom').disabled = $('joinRoom').disabled = false;
+  $('go').firstChild.textContent = 'OPEN GARAGE ';
+  syncLobby();
 }
-async function start(){
-const S=0.005;try{localStorage.setItem('chamMapScale',String(S));localStorage.setItem('chamLaps',$('laps').value)}catch(e){}$('go').disabled=true;let CL=4.5,hl=1.8,canDrive=false;
-const ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();let muted=false;
-const mgn=ac.createGain();mgn.gain.value=.6;mgn.connect(ac.destination);
-const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=800;const eg=ac.createGain();eg.gain.value=0;lp.connect(eg);eg.connect(mgn);
-const o1=ac.createOscillator();o1.type='sawtooth';const o2=ac.createOscillator();o2.type='square';const g2=ac.createGain();g2.gain.value=.5;o1.connect(lp);o2.connect(g2);g2.connect(lp);o1.start();o2.start();
-const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-const ns=ac.createBufferSource();ns.buffer=nb;ns.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=2;const sg=ac.createGain();sg.gain.value=0;ns.connect(bp);bp.connect(sg);sg.connect(mgn);
-const wl=ac.createBiquadFilter();wl.type='lowpass';wl.frequency.value=500;const wd=ac.createGain();wd.gain.value=0;ns.connect(wl);wl.connect(wd);wd.connect(mgn);ns.start();
-function thud(p){const t=ac.currentTime,o=ac.createOscillator();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+.25);const g=ac.createGain();g.gain.setValueAtTime(Math.min(1,p),t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(mgn);o.start(t);o.stop(t+.3);const s=ac.createBufferSource();s.buffer=nb;const g3=ac.createGain();g3.gain.setValueAtTime(Math.min(.8,p),t);g3.gain.exponentialRampToValueAtTime(.001,t+.2);s.connect(g3);g3.connect(mgn);s.start(t,0,.25)}
-let rpmV=900,gearV=1;
-function aud(){const t=ac.currentTime,v=Math.abs(car.v),th=K.has('KeyW')?1:0,st=(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0),G=[0,16,28,40,52,64,80];let g=1;while(g<6&&v>G[g])g++;gearV=g;
-rpmV=Math.max(900+th*1800,900+Math.min(1,Math.max(0,(v-G[g-1])/(G[g]-G[g-1])))*6100);const fr=rpmV/60*2;
-o1.frequency.setTargetAtTime(fr,t,.05);o2.frequency.setTargetAtTime(fr*.5,t,.05);lp.frequency.setTargetAtTime(500+th*1800+rpmV*.1,t,.08);eg.gain.setTargetAtTime(.12+.2*th,t,.08);
+$('hostRoom').onclick = () => connectRoom('host');
+$('joinRoom').onclick = () => connectRoom('join');
+$('leaveRoom').onclick = () => {
+  leaveRoom();
+  setConnectionStatus('Room left. You can race solo or join another room.');
+};
+$('ready').onclick = async () => {
+  if (!selected || !net.socket?.connected || net.phase !== 'lobby') return;
+  $('ready').disabled = true;
+  try {
+    const reply = await net.socket.timeout(8000).emitWithAck('room:ready',!net.ready);
+    if (!reply?.ok) throw new Error(reply?.error || 'Could not change ready status.');
+    net.ready = reply.ready === true;
+    net.roster = net.roster.map(p => p.id===net.id ? {...p,ready:net.ready} : p);
+    syncLobby();
+  } catch (error) {
+    syncLobby();
+    setLobbyStatus(error.message);
+  }
+};
+$('hostStart').onclick = async () => {
+  if (!net.socket?.connected || net.phase !== 'lobby' || net.id !== net.host) return;
+  $('hostStart').disabled = true;
+  try {
+    const reply = await net.socket.timeout(10000).emitWithAck('race:start',{});
+    if (!reply?.ok) throw new Error(reply?.error || 'Could not start the race.');
+  } catch (error) {
+    syncLobby();
+    setLobbyStatus(error.message);
+  }
+};
+
+function newRenderer() {
+  const renderer = new T.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  return renderer;
 }
-const ld=new GLTFLoader();ld.setMeshoptDecoder(MeshoptDecoder);
-const L=(url,n)=>ld.loadAsync(url,e=>{st.textContent=n+' '+(e.total?Math.round(e.loaded/e.total*100)+'%':'')});
-const mg=await L(fm,'Loading permanent Chamonix map'),cg=await L(fc,'Loading selected car');
-$('menu').style.display='none';
-const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;document.body.appendChild(r.domElement);
-const sc=new T.Scene();sc.background=new T.Color(0x9ec3e6);sc.fog=new T.Fog(0x9ec3e6,400,6000);
-sc.environment=new T.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;sc.environmentIntensity=.5;
-const cam=new T.PerspectiveCamera(65,innerWidth/innerHeight,.3,20000);
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
-sc.add(new T.HemisphereLight(0xcfe3ff,0x4a4a3a,.7));
-const sun=new T.DirectionalLight(0xfff1dd,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:700});sun.shadow.bias=-4e-4;sun.shadow.normalBias=.05;sc.add(sun,sun.target);
-let sd=new T.Vector3(.5,.8,-.4).normalize();
-const map=mg.scene;map.scale.setScalar(S);map.updateMatrixWorld(true);
-const sn=map.getObjectByName('Sun_sun');if(sn){const p=new T.Vector3();sn.getWorldPosition(p);if(p.lengthSq()>0)sd=p.normalize()}
-const gm=[],solids=[],SOLIDRE=/^(cliff|innsbruck(\.001)?|wood(\.\d+)?|ATLAS_03|Object1325|spons|ALPHA|Object\d+_group\d+)$/;
-map.traverse(o=>{let h=false;for(let p=o;p;p=p.parent)if(HELP.test(p.name)){h=true;break}
-if(h){o.visible=false;return}if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(GROUND.has(m.name)||GN2.has(o.name)))gm.push(o);if(m&&SOLIDRE.test(m.name)){o.userData.sd=m.side;if(m.transparent&&m.map&&m.map.image)o.userData.mp=m.map;solids.push(o)}});
-sc.add(map);
-// car: auto-orient (Mercedes native front is +X), auto-scale to ~4.5 m long
-const piv=new T.Group();piv.add(cg.scene);const nm=String(fc).toLowerCase();piv.rotation.y=nm.includes('mercedes')?-Math.PI/2:0;
-const hold=new T.Group();hold.add(piv);const rm=[];cg.scene.traverse(o=>{const mt=o.isMesh?(Array.isArray(o.material)?o.material[0]:o.material):null;if(/underlight/i.test(o.name)||(mt&&/underlight/i.test(mt.name||'')))rm.push(o)});rm.forEach(o=>o.parent&&o.parent.remove(o));hold.updateMatrixWorld(true);
-let b=new T.Box3().setFromObject(hold),sz=b.getSize(new T.Vector3());const CD=CARS.find(q=>nm.includes(q[0])),TLN=(CD&&CD[4])||4.5,SF=TLN/sz.z;piv.scale.setScalar(SF);CL=TLN;hl=TLN*.4;hold.updateMatrixWorld(true);
-b=new T.Box3().setFromObject(hold);const c=b.getCenter(new T.Vector3());let by=b.min.y;{let lo=1e9;cg.scene.traverse(o=>{if(!o.isMesh)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(/tyre|tire|wheel/i.test(o.name+' '+(mt&&mt.name||''))){const bb=new T.Box3().setFromObject(o);if(bb.min.y<lo)lo=bb.min.y}});if(lo<1e8)by=lo;if(CD&&CD[5]!=null)by=CD[5]*SF}piv.position.set(-c.x,-by,-c.z);hold.updateMatrixWorld(true);let eyeP=[0,(b.max.y-by)*.76,-.15];{const ub=new T.Box3();cg.scene.traverse(o=>{if(!o.isMesh)return;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(/steer|momo/i.test(o.name+' '+(mt&&mt.name||'')))ub.expandByObject(o)});if(!ub.isEmpty()){const sc2=ub.getCenter(new T.Vector3());eyeP=[sc2.x,sc2.y+.2,sc2.z-.5]}}
-const exP=[];{const pts=[];const EXN=nm.includes('veilside')?['Object_108']:nm.includes('panspeed')?['Object_78','Object_91']:[],vv=new T.Vector3();cg.scene.traverse(o=>{if(!o.isMesh)return;let hit=false;for(let q=o;q;q=q.parent){if(/exhaust/i.test(q.name)||EXN.includes(q.name)){hit=true;break}}if(!hit)return;const ps=o.geometry.attributes.position;for(let i=0;i<ps.count;i++){vv.fromBufferAttribute(ps,i).applyMatrix4(o.matrixWorld);pts.push([vv.x,vv.y,vv.z])}});
-for(const sg2 of[1,-1]){const sd=pts.filter(p=>p[0]*sg2>.01);if(sd.length){const n2=sd.length;exP.push([sd.reduce((s,p)=>s+p[0],0)/n2,sd.reduce((s,p)=>s+p[1],0)/n2,Math.min(...sd.map(p=>p[2]))])}}
-if(!exP.length){const bb2=new T.Box3().setFromObject(hold),hx=(bb2.max.x-bb2.min.x)/2;for(const k of(nm.includes('bmw')?[.38,.62]:[.45]))exP.push([-hx*k,.38,bb2.min.z+.03],[hx*k,.38,bb2.min.z+.03])}}
-const flM=new T.MeshBasicMaterial({color:0xff6a10,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),flC=new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
-const fls=exP.map(p=>{const gr=new T.Group(),o1=new T.Mesh(new T.ConeGeometry(.08,1,10,1,true),flM),o2=new T.Mesh(new T.ConeGeometry(.045,.7,10,1,true),flC);o1.rotation.x=o2.rotation.x=-Math.PI/2;o1.position.z=-.5;o2.position.z=-.35;gr.add(o1,o2);gr.position.set(p[0],p[1],p[2]+.02);gr.visible=false;hold.add(gr);return gr});
-let fb=0,pg=1;
-function flame(dt){const th=K.has('KeyW')&&car.v>.5;if(gearV>pg&&K.has('KeyW'))fb=1;pg=gearV;fb=Math.max(0,fb-dt*3);const len=th?(.28+Math.random()*.3+fb*1.1)*(.6+Math.min(1,Math.abs(car.v)/40)*.4):(fb>0?fb*.8:0);for(const gr of fls){gr.visible=len>.05;if(gr.visible)gr.scale.set(1+Math.random()*.2,1+Math.random()*.2,len)}}
-hold.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});sc.add(hold);
-const remoteCars=new Map();
-async function buildRemoteCar(url){
-  const remoteGLTF=await ld.loadAsync(url);
-  const carDef=CARS.find(c=>ASSET_FILES[c[0]]===url);
-  if(!carDef) throw new Error('Unknown remote car model: '+url);
-  // Use the same orientation, scale and wheel-ground alignment as the local garage car.
-  const group=norm(remoteGLTF.scene,carDef[0]);
-  group.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+
+function installEnvironment(scene,renderer,intensity) {
+  const generator = new T.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const target = generator.fromScene(room,.04);
+  scene.environment = target.texture;
+  scene.environmentIntensity = intensity;
+  room.dispose();
+  generator.dispose();
+  return target;
+}
+
+function disposeObject(root) {
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  root.traverse(object => {
+    if (!object.isMesh) return;
+    geometries.add(object.geometry);
+    for (const material of [].concat(object.material || [])) materials.add(material);
+  });
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    material.dispose();
+  }
+  const images = new Set();
+  for (const texture of textures) {
+    if (texture.image?.close) images.add(texture.image);
+    texture.dispose();
+  }
+  for (const image of images) image.close();
+  for (const geometry of geometries) geometry.dispose();
+}
+
+function normalizeCar(model,def) {
+  const group = new T.Group(), pivot = new T.Group();
+  group.add(pivot);
+  pivot.add(model);
+  pivot.rotation.y = def.key==='mercedes' ? -Math.PI/2 : 0;
+  const remove = [];
+  model.traverse(object => {
+    const mat = Array.isArray(object.material)?object.material[0]:object.material;
+    if (/underlight/i.test(object.name+' '+(mat?.name || ''))) remove.push(object);
+  });
+  for (const object of remove) object.removeFromParent();
+  group.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(group);
+  const length = box.getSize(new T.Vector3()).z;
+  if (!Number.isFinite(length) || length <= 0) throw new Error('This car model has no usable geometry.');
+  const scale = def.length/length;
+  pivot.scale.setScalar(scale);
+  group.updateMatrixWorld(true);
+  box.setFromObject(group);
+  const center = box.getCenter(new T.Vector3());
+  let wheelsY = Infinity;
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const mat = Array.isArray(o.material)?o.material[0]:o.material;
+    if (/tyre|tire|wheel/i.test(o.name+' '+(mat?.name || ''))) {
+      wheelsY = Math.min(wheelsY,new T.Box3().setFromObject(o).min.y);
+    }
+  });
+  const floor = def.floor != null ? def.floor*scale : Number.isFinite(wheelsY) ? wheelsY : box.min.y;
+  pivot.position.set(-center.x,-floor,-center.z);
+  group.updateMatrixWorld(true);
   return group;
 }
-function updateRemoteCars(){
-  for(const [id,data] of netPlayers){
-    if(id===netPlayerId)continue;
-    const url=String(data.car||'').trim();
 
-    if(!url.startsWith('/models/'))continue;
-    let entry=remoteCars.get(id);
-    if(!entry||entry.url!==url){
-      if(entry&&entry.obj){sc.remove(entry.obj);disp(entry.obj)}
-      entry={url,obj:null,loading:true,positioned:false};
-      remoteCars.set(id,entry);
-      buildRemoteCar(url).then(obj=>{
-        const current=remoteCars.get(id);
-        if(!current||current.url!==url){disp(obj);return}
-        current.obj=obj;
-        current.loading=false;
-        const latest=netPlayers.get(id);
-        if(latest){
-          obj.position.set(
-            Number.isFinite(latest.x)?latest.x:0,
-            Number.isFinite(latest.y)?latest.y:0,
-            Number.isFinite(latest.z)?latest.z:0
-          );
-          obj.rotation.y=Number.isFinite(latest.yaw)?latest.yaw:0;
-          current.positioned=true;
-        }
-        obj.visible=true;
-        sc.add(obj);
-      }).catch(err=>{
-        const current=remoteCars.get(id);
-        if(current&&current.url===url)current.loading=false;
-        console.warn('Could not load remote car',url,err);
-      });
-    }
-    if(entry.obj){
-      const target=new T.Vector3(
-        Number.isFinite(data.x)?data.x:entry.obj.position.x,
-        Number.isFinite(data.y)?data.y:entry.obj.position.y,
-        Number.isFinite(data.z)?data.z:entry.obj.position.z
-      );
-      if(!entry.positioned){
-        entry.obj.position.copy(target);
-        entry.positioned=true;
-      }else{
-        entry.obj.position.lerp(target,.55);
-      }
-      entry.obj.rotation.y=Number.isFinite(data.yaw)?data.yaw:0;
-      entry.obj.visible=true;
-    }
+function openGarage() {
+  const renderer = newRenderer();
+  const view = $('gv'), list = $('gl');
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x101a29);
+  scene.fog = new T.Fog(0x101a29,14,45);
+  const environment = installEnvironment(scene,renderer,.64);
+  const camera = new T.PerspectiveCamera(40,1,.1,80);
+  const stage = new T.Mesh(new T.CircleGeometry(9,64),
+    new T.MeshStandardMaterial({color:0x202b3d,roughness:.4,metalness:.55}));
+  stage.rotation.x = -Math.PI/2;
+  stage.receiveShadow = true;
+  const ring = new T.Mesh(new T.RingGeometry(3.35,3.39,64),
+    new T.MeshBasicMaterial({color:0xff5a50,side:T.DoubleSide}));
+  ring.rotation.x = -Math.PI/2;
+  ring.position.y = .012;
+  const light = new T.SpotLight(0xffffff,480,35,.52,.5);
+  light.position.set(4,9,5);
+  light.castShadow = true;
+  scene.add(stage,ring,light,new T.HemisphereLight(0xe1efff,0x253048,.65));
+
+  $('menu').hidden = true;
+  $('garage').hidden = false;
+  view.append(renderer.domElement);
+  const resize = () => {
+    const w = view.clientWidth || innerWidth, h = view.clientHeight || innerHeight;
+    renderer.setSize(w,h);
+    camera.aspect = w/h;
+    camera.setViewOffset(w,h,w*.18,0,w,h);
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  addEventListener('resize',resize);
+  const abort = new AbortController(), signal = abort.signal;
+  let alive = true, seq = 0, preview = null, current = null, loaded = false;
+  let az = .6, el = .26, dist = 8.6, pointer = null, lastX = 0, lastY = 0;
+
+  renderer.domElement.addEventListener('pointerdown',e => {
+    if (pointer !== null || e.button !== 0) return;
+    pointer = e.pointerId;
+    lastX = e.clientX; lastY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  },{signal});
+  renderer.domElement.addEventListener('pointermove',e => {
+    if (e.pointerId !== pointer) return;
+    az -= (e.clientX-lastX)*.008;
+    el = clamp(el+(e.clientY-lastY)*.006,.04,1.15);
+    lastX = e.clientX; lastY = e.clientY;
+  },{signal});
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+    renderer.domElement.addEventListener(event,e => {
+      if (e.pointerId===pointer) pointer = null;
+    },{signal});
   }
-  for(const [id,entry] of remoteCars){
-    if(!netPlayers.has(id)){
-      if(entry.obj){sc.remove(entry.obj);disp(entry.obj)}
+  renderer.domElement.addEventListener('wheel',e => {
+    e.preventDefault();
+    dist = clamp(dist+e.deltaY*.005,5,14);
+  },{signal,passive:false});
+
+  function refresh() {
+    [...list.children].forEach((button,i) => {
+      button.classList.toggle('on',CARS[i]===current);
+      button.classList.toggle('sel',CARS[i]===selected);
+      button.setAttribute('aria-pressed',String(CARS[i]===current));
+    });
+    $('gsel').disabled = !loaded;
+    $('gsel').textContent = current && current===selected?'SELECTED ✓':'SELECT CAR';
+    $('gdrive').disabled = !selected || Boolean(net.room);
+    $('gdrive').textContent = net.room?'USE ONLINE LOBBY':'DRIVE SELECTED CAR';
+    syncLobby();
+  }
+
+  async function show(def) {
+    const token = ++seq;
+    current = def;
+    loaded = false;
+    $('garageIndex').textContent = 'Car '+String(CARS.indexOf(def)+1).padStart(2,'0')+' / '+CARS.length;
+    $('gn').textContent = def.name;
+    $('gs').replaceChildren();
+    STAT_NAMES.forEach((name,i) => {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      const label = document.createElement('span');
+      label.textContent = name;
+      const track = document.createElement('i'), fill = document.createElement('b');
+      fill.style.width = (def.stats[i]*10)+'%';
+      track.append(fill);
+      bar.append(label,track);
+      $('gs').append(bar);
+    });
+    if (preview) { preview.removeFromParent(); disposeObject(preview); preview = null; }
+    $('gw').textContent = 'Loading car model…';
+    refresh();
+    let model = null;
+    try {
+      const result = await loadModel(def.url,e => {
+        if (alive && token===seq && e.total) $('gw').textContent = 'Loading '+Math.round(e.loaded/e.total*100)+'%';
+      });
+      model = result.scene;
+      if (!alive || token!==seq) { disposeObject(model); return; }
+      preview = normalizeCar(model,def);
+      preview.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      scene.add(preview);
+      loaded = true;
+      $('gw').textContent = def.note || 'Model ready.';
+    } catch (error) {
+      if (model) disposeObject(model);
+      if (alive && token===seq) $('gw').textContent = 'Could not load model: '+error.message;
+    }
+    if (alive && token===seq) refresh();
+  }
+
+  list.replaceChildren();
+  for (const def of CARS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = def.name;
+    b.onclick = () => show(def);
+    list.append(b);
+  }
+  $('gsel').onclick = () => {
+    if (!current || !loaded) return;
+    selected = current;
+    save('selCar',selected.key);
+    refresh();
+  };
+  $('gdrive').onclick = () => { if (!net.room) startSelectedRace(false); };
+  $('garageBack').onclick = () => {
+    closeGarage?.();
+    $('menu').hidden = false;
+  };
+  closeGarage = () => {
+    alive = false;
+    abort.abort();
+    removeEventListener('resize',resize);
+    renderer.setAnimationLoop(null);
+    disposeObject(scene);
+    environment.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+    $('garage').hidden = true;
+    $('lobby').hidden = true;
+    closeGarage = null;
+  };
+  const clock = new T.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(),.05);
+    if (pointer===null && !matchMedia('(prefers-reduced-motion: reduce)').matches) az += dt*.22;
+    camera.position.set(Math.sin(az)*Math.cos(el)*dist,.68+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);
+    camera.lookAt(0,.7,0);
+    renderer.render(scene,camera);
+  });
+  show(selected || CARS[0]);
+}
+
+$('go').onclick = () => {
+  unlockAudio();
+  try { openGarage(); }
+  catch (error) {
+    $('garage').hidden = true;
+    $('menu').hidden = false;
+    $('st').textContent = 'Could not open the 3D garage: '+error.message;
+  }
+};
+
+function unlockAudio() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio && !audio) audio = new Audio();
+    if (audio?.state === 'suspended') audio.resume().catch(() => {});
+  } catch {}
+}
+
+function createSounds() {
+  if (!audio) return { engine(){}, beep(){}, thud(){}, toggle(){} };
+  const ac = audio;
+  const master = ac.createGain();
+  master.gain.value = .55;
+  master.connect(ac.destination);
+  const filter = ac.createBiquadFilter();
+  filter.type = 'lowpass';
+  const engineGain = ac.createGain();
+  engineGain.gain.value = 0;
+  filter.connect(engineGain);
+  engineGain.connect(master);
+  const a = ac.createOscillator(), b = ac.createOscillator(), mix = ac.createGain();
+  a.type = 'sawtooth'; b.type = 'square'; mix.gain.value = .4;
+  a.connect(filter); b.connect(mix); mix.connect(filter);
+  a.start(); b.start();
+  let muted = false;
+  return {
+    engine(rpm,throttle,on) {
+      const t = ac.currentTime, f = rpm/30;
+      a.frequency.setTargetAtTime(f,t,.06);
+      b.frequency.setTargetAtTime(f*.5,t,.06);
+      filter.frequency.setTargetAtTime(480+rpm*.1+(throttle?1400:0),t,.08);
+      engineGain.gain.setTargetAtTime(on?(throttle?.28:.11):0,t,.1);
+    },
+    beep(freq,seconds) {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.frequency.value = freq; gain.gain.value = .16;
+      osc.connect(gain); gain.connect(master); osc.start(); osc.stop(ac.currentTime+seconds);
+    },
+    thud(strength) {
+      const t = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
+      osc.frequency.setValueAtTime(126,t);
+      osc.frequency.exponentialRampToValueAtTime(39,t+.22);
+      gain.gain.setValueAtTime(clamp(strength,.04,.8),t);
+      gain.gain.exponentialRampToValueAtTime(.001,t+.26);
+      osc.connect(gain); gain.connect(master); osc.start(t); osc.stop(t+.27);
+    },
+    toggle() {
+      muted = !muted;
+      master.gain.setTargetAtTime(muted?0:.55,ac.currentTime,.05);
+    }
+  };
+}
+
+function addResultButton(label,action,primary=false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  if (primary) button.className = 'primary';
+  button.onclick = action;
+  $('res').append(button);
+}
+
+async function startSelectedRace(online) {
+  if (!selected || sceneLoading || currentRace) return;
+  const def = selected;
+  const laps = Number($('laps').value) || 3;
+  save('chamLaps',String(laps));
+  sceneLoading = true;
+  closeGarage?.();
+  $('menu').hidden = true;
+  $('loading').hidden = false;
+  $('loadBack').hidden = true;
+  $('loadTitle').textContent = 'Loading the circuit';
+  $('loadText').textContent = 'Opening Chamonix Alps…';
+  try {
+    const map = await loadModel(MAP_FILE,e => {
+      if ($('loadBack').hidden && e.total) $('loadText').textContent = 'Loading Chamonix Alps · '+Math.round(e.loaded/e.total*100)+'%';
+    });
+    if (!$('loadBack').hidden) { disposeObject(map.scene); return; }
+    $('loadText').textContent = 'Loading '+def.name+'…';
+    const model = await loadModel(def.url);
+    if (!$('loadBack').hidden) { disposeObject(map.scene); disposeObject(model.scene); return; }
+    currentRace = buildRace(map.scene,model.scene,def,laps,online);
+    if (online) {
+      if (net.pendingStart !== null) {
+        net.pendingStart = null;
+        currentRace.begin();
+      } else {
+        $('loadTitle').textContent = 'Waiting for racers';
+        $('loadText').textContent = 'Your scene is ready. Waiting for the synced countdown…';
+      }
+      const socket = net.socket;
+      if (!socket?.connected) throw new Error('The multiplayer connection was lost.');
+      socket.timeout(15000).emit('race:loaded',{},(error,reply) => {
+        if ((error || !reply?.ok) && net.phase==='loading') {
+          raceProblem(reply?.error || 'Could not confirm loading with the server.');
+        }
+      });
+    } else currentRace.countdown();
+  } catch (error) {
+    raceProblem(error.message || 'Could not load the circuit.');
+  } finally {
+    sceneLoading = false;
+  }
+}
+
+const ROAD_NAMES = new Set(['asphalt','insb_road','insb_road_group1','area1_road_group1','shortcut']);
+const EXTRA_ROADS = new Set(['area3_road_group3_wood_0','insb_road_group3_wood_0','insb_road_group2_sidewalk_0']);
+const HELPER_NAMES = /CENTER_ROUTE|_customspline|^traffic_|^shortcut|camera_customspline|^Sun_sun/;
+const SOLID_NAMES = /^(cliff|innsbruck(\.001)?|wood(\.\d+)?|ATLAS_03|Object1325|spons|ALPHA|Object\d+_group\d+)$/;
+const GATE_HALF_WIDTH = 2600*S;
+
+function buildCheckpoints() {
+  const out = [];
+  let since = 0;
+  for (let i=0;i<ROUTE.length;i++) {
+    const a = ROUTE[i], b = ROUTE[(i+1)%ROUTE.length];
+    const dx = b[0]-a[0], dz = b[2]-a[2], length = Math.hypot(dx,dz);
+    if (i===0 || since>=1000) {
+      out.push({x:a[0]*S,y:a[1]*S,z:a[2]*S,tx:dx/(length||1),tz:dz/(length||1)});
+      since = 0;
+    }
+    since += length*S;
+  }
+  return out;
+}
+
+function buildRace(map,model,def,totalLaps,online) {
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x9ec3e6);
+  scene.fog = new T.Fog(0x9ec3e6,400,6000);
+  const renderer = newRenderer();
+  renderer.domElement.id = 'raceCanvas';
+  document.body.append(renderer.domElement);
+  installEnvironment(scene,renderer,.5);
+
+  const camera = new T.PerspectiveCamera(65,innerWidth/innerHeight,.3,20000);
+  function resize() {
+    camera.aspect = innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  }
+  resize();
+  addEventListener('resize',resize);
+
+  const sun = new T.DirectionalLight(0xfff1dd,2.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:700});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -.0004;
+  sun.shadow.normalBias = .05;
+  scene.add(sun,sun.target,new T.HemisphereLight(0xcfe3ff,0x4a4a3a,.7));
+
+  map.scale.setScalar(S);
+  map.updateMatrixWorld(true);
+  let sunDir = new T.Vector3(.5,.8,-.4).normalize();
+  const sunMarker = map.getObjectByName('Sun_sun');
+  if (sunMarker) {
+    const v = sunMarker.getWorldPosition(new T.Vector3());
+    if (v.lengthSq()>0) sunDir = v.normalize();
+  }
+
+  const ground = [], solids = [];
+  map.traverse(o => {
+    for (let p=o;p;p=p.parent) {
+      if (HELPER_NAMES.test(p.name)) { o.visible = false; return; }
+    }
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    const mat = Array.isArray(o.material)?o.material[0]:o.material;
+    if (!mat) return;
+    if (ROAD_NAMES.has(mat.name) || EXTRA_ROADS.has(o.name)) ground.push(o);
+    if (SOLID_NAMES.test(mat.name)) {
+      if (mat.transparent && mat.map?.image) o.userData.wallAlpha = mat.map;
+      solids.push(o);
+    }
+  });
+  scene.add(map);
+
+  const hold = normalizeCar(model,def);
+  hold.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  scene.add(hold);
+  const carBox = new T.Box3().setFromObject(hold);
+  const halfLength = def.length/2;
+  const wheelbase = def.length*.4;
+  const halfWidth = 1;
+  const stats = {
+    top:60+def.stats[0]*2, acc:12+def.stats[1]*.8,
+    brake:30+def.stats[2], steer:1.6*def.stats[3]/8
+  };
+  const cockpit = new T.Vector3(0,carBox.max.y*.76,-.15);
+  const steeringBox = new T.Box3();
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    const mat = Array.isArray(o.material)?o.material[0]:o.material;
+    if (/steer|momo/i.test(o.name+' '+(mat?.name || ''))) steeringBox.expandByObject(o);
+  });
+  if (!steeringBox.isEmpty()) steeringBox.getCenter(cockpit).add(new T.Vector3(0,.2,-.5));
+
+  const flames = createFlames(hold,model,def,carBox);
+  const sounds = createSounds();
+  const gears = [0,16,28,40,52,64,80];
+  let oldGear = 1, gear = 1, rpm = 900, flameBurst = 0;
+
+  const cps = buildCheckpoints();
+  const finishLine = cps[0];
+  const routeLine = new T.Line(
+    new T.BufferGeometry().setFromPoints([...ROUTE,ROUTE[0]].map(p=>new T.Vector3(p[0]*S,p[1]*S+1,p[2]*S))),
+    new T.LineBasicMaterial({color:0xff5a50})
+  );
+  routeLine.visible = false;
+  routeLine.frustumCulled = false;
+  scene.add(routeLine);
+
+  const gate = new T.Group();
+  const gateMat = new T.MeshBasicMaterial({
+    color:0x2dff6a,transparent:true,opacity:.29,side:T.DoubleSide,depthWrite:false,
+    blending:T.AdditiveBlending
+  });
+  const gatePlane = new T.Mesh(new T.PlaneGeometry(GATE_HALF_WIDTH*2,7),gateMat);
+  gatePlane.position.y = 3.5;
+  gate.add(gatePlane);
+  for (const side of [-1,1]) {
+    const pole = new T.Mesh(new T.CylinderGeometry(.25,.25,8,8),new T.MeshBasicMaterial({color:0xffffff}));
+    pole.position.set(side*GATE_HALF_WIDTH,4,0);
+    gate.add(pole);
+  }
+  scene.add(gate);
+
+  const p = new T.Vector3(), prev = new T.Vector3(), before = new T.Vector3();
+  const forward = new T.Vector3(), lateral = new T.Vector3();
+  const normal = new T.Vector3(), xAxis = new T.Vector3(), zAxis = new T.Vector3();
+  const t0 = new T.Vector3(), t1 = new T.Vector3(), wallNormal = new T.Vector3();
+  const points = Array.from({length:4},()=>new T.Vector3());
+  const matrix = new T.Matrix4(), orientation = new T.Quaternion();
+  const roadRay = new T.Raycaster(), origin = new T.Vector3(), rayDir = new T.Vector3();
+  const down = new T.Vector3(0,-1,0), alphaCache = new Map();
+
+  const race = {state:'waiting',lap:1,next:0,first:true,time:0,lapTime:0,laps:[],best:null,cd:0};
+  let yaw = GRID.yaw, speed = 0, canDrive = false, wallsOn = true;
+  let snapped = false, spawnGround = false, lastBlock = '';
+  let blockTime = 0, snapTime = 0, sendTime = 0;
+  const snaps = [];
+  let camMode = 1;
+  let goTimer;
+  const keys = new Set();
+  const input = bindDrivingControls(keys,() => canDrive);
+  const cameraOffset = new T.Vector3(), cameraTarget = new T.Vector3(), cameraPoint = new T.Vector3();
+  const remoteCars = new Map();
+  const pbKey = 'pb:'+def.key;
+  let pb = {};
+  try { pb = JSON.parse(read(pbKey) || '{}') || {}; } catch {}
+
+  function groundY(x,z,y) {
+    roadRay.set(origin.set(x,y,z),down);
+    roadRay.far = 500;
+    return roadRay.intersectObjects(ground,false)[0]?.point.y ?? null;
+  }
+
+  function setDriving(value) {
+    canDrive = value;
+    document.body.classList.toggle('driving',value);
+    $('mobileControls').classList.toggle('active',value);
+    if (!value) input.clear();
+  }
+
+  function updateDirections() {
+    forward.set(Math.sin(yaw),0,Math.cos(yaw));
+    lateral.set(Math.cos(yaw),0,-Math.sin(yaw));
+  }
+
+  function resetGrid() {
+    yaw = GRID.yaw;
+    p.set(GRID.pos[0]*S,0,GRID.pos[2]*S);
+    if (online && net.id) {
+      const ids = [...new Set([net.id,...net.roster.map(r=>r.id),...net.cars.keys()].filter(Boolean).map(String))].sort();
+      const slot = Math.max(0,ids.indexOf(String(net.id)));
+      const lane = (slot%2===0?-1:1)*1.35, row = Math.floor(slot/2)*5.2;
+      updateDirections();
+      p.addScaledVector(lateral,lane).addScaledVector(forward,-row);
+    }
+    let y = groundY(p.x,p.z,330);
+    if (y===null) {
+      p.x = GRID.pos[0]*S; p.z = GRID.pos[2]*S;
+      y = groundY(p.x,p.z,330);
+    }
+    spawnGround = y!==null;
+    p.y = y ?? -.46;
+    speed = blockTime = snapTime = 0;
+    snaps.length = 0;
+    lastBlock = '';
+    updatePose(0,true);
+    prev.copy(p);
+    snapped = false;
+  }
+
+  function updatePose(dt,snap=false) {
+    updateDirections();
+    let sum = 0;
+    [[wheelbase,0],[-wheelbase,0],[0,halfWidth],[0,-halfWidth]].forEach(([a,b],i) => {
+      const x = p.x+forward.x*a+lateral.x*b, z = p.z+forward.z*a+lateral.z*b;
+      const y = groundY(x,z,p.y+1.5) ?? p.y;
+      points[i].set(x,y,z);
+      sum += y;
+    });
+    const center = groundY(p.x,p.z,p.y+1.5);
+    if (center!==null) p.y = Math.max(sum/4,center)+.03;
+    normal.crossVectors(t0.copy(points[0]).sub(points[1]),t1.copy(points[2]).sub(points[3])).normalize();
+    if (normal.y<0) normal.negate();
+    if (!normal.lengthSq()) normal.set(0,1,0);
+    zAxis.copy(forward).addScaledVector(normal,-forward.dot(normal)).normalize();
+    xAxis.crossVectors(normal,zAxis).normalize();
+    orientation.setFromRotationMatrix(matrix.makeBasis(xAxis,normal,zAxis));
+    hold.position.copy(p);
+    if (snap) hold.quaternion.copy(orientation);
+    else hold.quaternion.slerp(orientation,Math.min(1,dt*30));
+  }
+
+  function opaque(hit) {
+    const tex = hit.object.userData.wallAlpha;
+    if (!tex?.image || !hit.uv) return true;
+    try {
+      let c = alphaCache.get(tex);
+      if (!c) {
+        const image = tex.image, canvas = document.createElement('canvas');
+        canvas.width = image.width; canvas.height = image.height;
+        const ctx = canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(image,0,0);
+        c = {w:canvas.width,h:canvas.height,data:ctx.getImageData(0,0,canvas.width,canvas.height).data};
+        alphaCache.set(tex,c);
+      }
+      const uv = tex.transformUv(hit.uv.clone());
+      const x = clamp(Math.floor(uv.x*c.w),0,c.w-1), y = clamp(Math.floor(uv.y*c.h),0,c.h-1);
+      return c.data[(y*c.w+x)*4+3]>128;
+    } catch { return true; }
+  }
+
+  function blocked(dt) {
+    let sample = null, count = 0;
+    for (const [a,b] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]) {
+      origin.set(p.x+forward.x*a+lateral.x*b,before.y+.9,p.z+forward.z*a+lateral.z*b);
+      roadRay.set(origin,down); roadRay.far = 3;
+      const hit = roadRay.intersectObjects(ground,false)[0];
+      if (hit?.face) { sample ||= hit; count++; }
+    }
+    if (!sample || count<3) { lastBlock='No road under car'; return true; }
+    wallNormal.copy(sample.face.normal).transformDirection(sample.object.matrixWorld);
+    if (Math.abs(wallNormal.y)<.8) { lastBlock='Slope too steep'; return true; }
+    if (!wallsOn) return false;
+    rayDir.copy(forward).multiplyScalar(speed>=0?1:-1);
+    for (const side of [-halfWidth,0,halfWidth]) {
+      origin.set(before.x+lateral.x*side,before.y+.75,before.z+lateral.z*side);
+      roadRay.set(origin,rayDir);
+      roadRay.far = halfLength+.05+Math.abs(speed)*dt;
+      for (const hit of roadRay.intersectObjects(solids,false)) {
+        if (!opaque(hit)) continue;
+        if (hit.face) {
+          wallNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+          if (Math.abs(wallNormal.y)<.7 && Math.abs(wallNormal.dot(forward))>.35) {
+            lastBlock = hit.object.name || 'Wall';
+            return true;
+          }
+        }
+        break;
+      }
+    }
+    return false;
+  }
+
+  function nearFinish(x,z) {
+    const dx = x-finishLine.x, dz = z-finishLine.z;
+    return Math.abs(dx*finishLine.tx+dz*finishLine.tz)<12 &&
+      Math.abs(-dx*finishLine.tz+dz*finishLine.tx)<GATE_HALF_WIDTH*1.3+3;
+  }
+
+  function collidePlayers() {
+    if (!online || nearFinish(p.x,p.z)) return false;
+    for (const other of net.cars.values()) {
+      if (!Number.isFinite(other.x) || !Number.isFinite(other.z)) continue;
+      if (nearFinish(other.x,other.z)) continue;
+      if (Number.isFinite(other.y) && Math.abs(other.y-p.y)>2.2) continue;
+      const oy = Number.isFinite(other.yaw)?other.yaw:0;
+      const f1 = [forward.x,forward.z], l1 = [lateral.x,lateral.z];
+      const f2 = [Math.sin(oy),Math.cos(oy)], l2 = [Math.cos(oy),-Math.sin(oy)];
+      const delta = [p.x-other.x,p.z-other.z];
+      const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
+      let min = Infinity, n = null;
+      for (const axis of [f1,l1,f2,l2]) {
+        const r1 = halfLength*Math.abs(dot(f1,axis))+1.16*Math.abs(dot(l1,axis));
+        const r2 = (CAR_BY_URL.get(other.car)?.length ?? 4.9)/2*Math.abs(dot(f2,axis))+
+          1.16*Math.abs(dot(l2,axis));
+        const signed = dot(delta,axis), overlap = r1+r2-Math.abs(signed);
+        if (overlap<=0) { n = null; break; }
+        if (overlap<min) {
+          min = overlap;
+          n = signed>=0?axis:[-axis[0],-axis[1]];
+        }
+      }
+      if (!n) continue;
+      p.x += n[0]*(min+.13); p.z += n[1]*(min+.13);
+      const impact = Math.abs(speed);
+      const d = dot(f1,n), into = speed*d;
+      if (into<0) speed -= 1.75*into*d;
+      speed *= .82;
+      if (Math.abs(speed)<1.2) speed = 0;
+      sounds.thud(clamp(impact/22,.15,.75));
+      return true;
+    }
+    return false;
+  }
+
+  function step(dt) {
+    if (!canDrive) return;
+    const gas = keys.has('KeyW') || input.gas;
+    const brake = keys.has('KeyS') || input.brake;
+    const th = Number(gas)-Number(brake);
+    const steer = clamp(Number(keys.has('KeyA'))-Number(keys.has('KeyD'))+input.steer,-1,1);
+    if (th>0) speed += stats.acc*dt*(1-Math.max(0,speed)/stats.top);
+    else if (th<0) speed -= (speed>0?stats.brake:8)*dt;
+    speed -= speed*.15*dt;
+    const slope = (points[0].y-points[1].y)/Math.max(.5,wheelbase*2);
+    speed -= 9.81*slope*.7*dt;
+    if (!th) speed -= Math.sign(speed)*Math.min(Math.abs(speed),(3+Math.abs(speed)*.05)*dt);
+    if (!th && Math.abs(speed)<.2) speed = 0;
+    speed = Math.max(-16,speed);
+    yaw += steer*(stats.steer/(1+Math.abs(speed)*.045))*dt*Math.sign(speed);
+    updateDirections();
+    before.copy(p);
+    p.addScaledVector(forward,speed*dt);
+
+    const hitPlayer = collidePlayers();
+    if (blocked(dt)) {
+      p.copy(before);
+      blockTime += dt;
+      if (Math.abs(speed)>3) { sounds.thud(Math.min(.8,Math.abs(speed)/25)); speed *= -.15; }
+      else speed = 0;
+      if (blockTime>1.2 && snaps.length && (gas || brake)) {
+        const old = snaps[0]; p.copy(old.p); yaw = old.yaw;
+        speed = blockTime = 0;
+        prev.copy(p);
+        lastBlock = 'Auto-unstuck';
+      }
+    } else {
+      blockTime = 0;
+      if (!hitPlayer) {
+        snapTime += dt;
+        if (snapTime>.5) {
+          snapTime = 0; snaps.push({p:p.clone(),yaw});
+          if (snaps.length>5) snaps.shift();
+        }
+      }
+    }
+    updatePose(dt);
+  }
+
+  function placeGate() {
+    const c = cps[race.next];
+    gate.position.set(c.x,groundY(c.x,c.z,c.y+4)??c.y,c.z);
+    gate.rotation.y = Math.atan2(c.tx,c.tz);
+    gateMat.color.set(race.next===0?0xffffff:0x2dff6a);
+  }
+
+  function respawn() {
+    if (!canDrive || race.state!=='run') return;
+    if (race.first) { resetGrid(); return; }
+    const c = cps[(race.next-1+cps.length)%cps.length];
+    p.set(c.x,groundY(c.x,c.z,c.y+4)??c.y,c.z);
+    yaw = Math.atan2(c.tx,c.tz);
+    speed = blockTime = snapTime = 0;
+    snaps.length = 0;
+    updatePose(0,true);
+    prev.copy(p);
+    snapped = false;
+  }
+
+  function crossing(c) {
+    const d0 = (prev.x-c.x)*c.tx+(prev.z-c.z)*c.tz;
+    const d1 = (p.x-c.x)*c.tx+(p.z-c.z)*c.tz;
+    if (d0>=0 || d1<0) return null;
+    const t = d0/(d0-d1);
+    const x = prev.x+(p.x-prev.x)*t-c.x;
+    const z = prev.z+(p.z-prev.z)*t-c.z;
+    return Math.abs(-x*c.tz+z*c.tx)<GATE_HALF_WIDTH*1.3 ? t : null;
+  }
+
+  function parkBehindFinish(t) {
+    const c = finishLine;
+    t0.copy(p);
+    p.lerpVectors(prev,t0,t);
+    const heading = Math.atan2(c.tx,c.tz);
+    yaw = heading;
+    // Leave room for the whole car, not just its center, behind the finish plane.
+    const back = Math.max(halfLength,carBox.max.z)+.2;
+    p.x -= c.tx*back;
+    p.z -= c.tz*back;
+    p.y = groundY(p.x,p.z,p.y+2.5) ?? p.y;
+    updatePose(0,true);
+  }
+
+  function sendPlayerState() {
+    if (!online || !net.socket?.connected) return;
+    net.socket.emit('player:update',{
+      x:p.x,y:p.y,z:p.z,yaw,speed,lap:race.lap,checkpoint:race.next,car:def.url.toLowerCase()
+    });
+  }
+
+  function finish(t) {
+    if (race.state==='done') return;
+    race.state = 'done';
+    speed = 0;
+    setDriving(false);
+    if (online) parkBehindFinish(t);
+    prev.copy(p);
+    $('sp').textContent = '0';
+    $('nav').hidden = true;
+    $('cd').textContent = '';
+    clearTimeout(goTimer);
+
+    if (!Number.isFinite(pb.race) || race.time<pb.race) pb.race = race.time;
+    if (!Number.isFinite(pb.lap) || race.best<pb.lap) pb.lap = race.best;
+    save(pbKey,JSON.stringify(pb));
+
+    const result = $('res');
+    result.replaceChildren();
+    const heading = document.createElement('h2');
+    heading.textContent = online?'Finished · Car parked':'Race finished';
+    result.append(heading);
+    const time = document.createElement('div');
+    time.textContent = 'Total time: '+fmt(race.time)+' · Best lap: '+fmt(race.best);
+    result.append(time);
+    race.laps.forEach((lap,i) => {
+      const row = document.createElement('div');
+      row.className = 'result-row small';
+      row.textContent = 'Lap '+(i+1)+' · '+fmt(lap);
+      result.append(row);
+    });
+    const personal = document.createElement('p');
+    personal.className = 'small';
+    personal.textContent = 'Personal best · Race '+fmt(pb.race)+' · Lap '+fmt(pb.lap);
+    result.append(personal);
+    if (online) {
+      const status = document.createElement('p');
+      status.id = 'resultStatus'; status.className = 'small'; status.setAttribute('role','status');
+      status.textContent = 'Waiting for the other racers…';
+      result.append(status);
+      addResultButton('HIDE RESULTS',() => { result.hidden = true; });
+      sendPlayerState();
+      if (net.socket?.connected) {
+        net.socket.timeout(10000).emit('race:finish',{},(error,reply) => {
+          if (status.isConnected && (error || !reply?.ok)) {
+            status.textContent = reply?.error || 'The server did not confirm your finish.';
+          }
+        });
+      } else status.textContent = 'Disconnected. The finish could not be reported.';
+    } else {
+      addResultButton('RESTART RACE',countdown,true);
+      addResultButton('BACK TO MENU',() => location.reload());
+    }
+    result.hidden = false;
+  }
+
+  function updateRace(dt) {
+    if (race.state==='countdown') {
+      const previous = Math.ceil(race.cd);
+      race.cd = Math.max(0,race.cd-dt);
+      const remaining = Math.ceil(race.cd);
+      if (remaining!==previous && remaining>0) sounds.beep(440,.15);
+      if (remaining===0) begin();
+      else $('cd').textContent = String(remaining);
+      return;
+    }
+    if (race.state!=='run') return;
+    race.time += dt;
+    race.lapTime += dt;
+    const t = crossing(cps[race.next]);
+    if (t!==null) {
+      sounds.beep(660,.1);
+      if (race.next===0) {
+        if (race.first) {
+          race.first = false;
+          race.lapTime = dt*(1-t);
+        } else {
+          const lap = race.lapTime-dt*(1-t);
+          race.laps.push(lap);
+          race.best = race.best===null?lap:Math.min(race.best,lap);
+          if (race.lap>=totalLaps) {
+            race.time -= dt*(1-t);
+            finish(t);
+            return;
+          }
+          race.lap++;
+          race.lapTime = dt*(1-t);
+        }
+      }
+      race.next = (race.next+1)%cps.length;
+      placeGate();
+    }
+    prev.copy(p);
+  }
+
+  function resetRace() {
+    Object.assign(race,{lap:1,next:0,first:true,time:0,lapTime:0,laps:[],best:null});
+    resetGrid();
+    placeGate();
+    $('loading').hidden = true;
+    $('res').hidden = true;
+    for (const id of ['hud','help','rh','nav','mm']) $(id).hidden = false;
+    document.body.classList.add('in-race');
+  }
+  function countdown() {
+    if (online) return;
+    clearTimeout(goTimer);
+    resetRace();
+    race.state = 'countdown';
+    race.cd = 3;
+    setDriving(false);
+    $('cd').textContent = '3';
+    sounds.beep(440,.15);
+  }
+  function begin() {
+    if (race.state==='run' || race.state==='done' || race.state==='halted') return;
+    if (online) resetRace();
+    race.state = 'run';
+    setDriving(true);
+    $('cd').textContent = 'GO!';
+    sounds.beep(880,.38);
+    clearTimeout(goTimer);
+    goTimer = setTimeout(() => { if (race.state==='run') $('cd').textContent=''; },850);
+  }
+  function halt() {
+    race.state = 'halted';
+    speed = 0;
+    setDriving(false);
+    clearTimeout(goTimer);
+  }
+
+  function updateCamera(dt) {
+    updateDirections();
+    if (camMode>=2) {
+      const v = camMode===2 ? cameraPoint.set(0,1.3,1) : cameraPoint.copy(cockpit);
+      hold.updateMatrixWorld(true);
+      cameraTarget.set(v.x,v.y-.5,20);
+      camera.position.copy(hold.localToWorld(v));
+      camera.lookAt(hold.localToWorld(cameraTarget));
+      camera.near = .08;
+    } else {
+      const d = (camMode===0?4.6:5.8)+Math.max(0,speed)*.008;
+      const height = camMode===0?1.7:2.1;
+      cameraPoint.copy(forward).multiplyScalar(-d);
+      cameraPoint.y = height;
+      if (!snapped) cameraOffset.copy(cameraPoint);
+      else cameraOffset.lerp(cameraPoint,1-Math.exp(-8*dt));
+      camera.position.copy(p).add(cameraOffset);
+      cameraTarget.copy(p).addScaledVector(forward,4);
+      cameraTarget.y += 1.1;
+      camera.lookAt(cameraTarget);
+      camera.near = .3;
+    }
+    snapped = true;
+    const fov = camMode===3?78:65+Math.min(6,Math.max(0,speed)*.08);
+    camera.fov += (fov-camera.fov)*Math.min(1,dt*3);
+    camera.updateProjectionMatrix();
+  }
+
+  function updateRemoteCars(dt) {
+    for (const [id,data] of net.cars) {
+      const carDef = CAR_BY_URL.get(String(data.car || '').trim().toLowerCase());
+      if (!carDef) continue;
+      let entry = remoteCars.get(id);
+      if (!entry || entry.def!==carDef) {
+        if (entry?.object) { entry.object.removeFromParent(); disposeObject(entry.object); }
+        entry = {def:carDef,object:null,positioned:false};
+        remoteCars.set(id,entry);
+        const requested = entry;
+        loadModel(carDef.url).then(gltf => {
+          if (remoteCars.get(id)!==requested) { disposeObject(gltf.scene); return; }
+          const o = normalizeCar(gltf.scene,carDef);
+          o.visible = false;
+          requested.object = o;
+          scene.add(o);
+        }).catch(error => console.warn('Remote car could not load:',error));
+      }
+      if (!entry.object || ![data.x,data.y,data.z].every(Number.isFinite)) continue;
+      const o = entry.object;
+      t0.set(data.x,data.y,data.z);
+      const targetYaw = Number.isFinite(data.yaw)?data.yaw:0;
+      if (!entry.positioned || o.position.distanceToSquared(t0)>400) {
+        o.position.copy(t0);
+        o.rotation.y = targetYaw;
+        entry.positioned = true;
+      } else {
+        const blend = 1-Math.exp(-15*dt);
+        o.position.lerp(t0,blend);
+        const delta = targetYaw-o.rotation.y;
+        o.rotation.y += Math.atan2(Math.sin(delta),Math.cos(delta))*blend;
+      }
+      o.visible = true;
+    }
+    for (const [id,entry] of remoteCars) {
+      if (net.cars.has(id)) continue;
+      if (entry.object) { entry.object.removeFromParent(); disposeObject(entry.object); }
       remoteCars.delete(id);
     }
   }
-}
-const dbg={hit:false,why:''};let wallsOn=true;const dv=document.createElement('div');dv.style.cssText='position:fixed;left:16px;top:10px;font:12px monospace;opacity:.85;white-space:pre';document.body.appendChild(dv);
-const car={p:new T.Vector3(),yaw:0,v:0,q:new T.Quaternion()};
-const rc=new T.Raycaster(),DN=new T.Vector3(0,-1,0),O=new T.Vector3();
-const gy=(x,z,y)=>{rc.set(O.set(x,y,z),DN);rc.far=500;const h=rc.intersectObjects(gm,false);return h.length?h[0].point.y:null};
-const reset=()=>{
-snaps.length=0;bt=0;
-car.yaw=GRID.h;
-car.p.set(GRID.pos[0]*S,0,GRID.pos[2]*S);
-if(netEnabled&&netPlayerId){
-  // Keep the starting grid tight to the road centre so cars do not spawn
-  // on the valley edge. Two cars per row; later rows line up behind.
-  const ids=[String(netPlayerId),...Array.from(netPlayers.keys()).map(String)].sort();
-  const slot=Math.max(0,ids.indexOf(String(netPlayerId)));
-  const lane=(slot%2===0?-1:1)*1.35;
-  const row=Math.floor(slot/2)*5.2;
-  const fx=Math.sin(car.yaw),fz=Math.cos(car.yaw);
-  const lx=Math.cos(car.yaw),lz=-Math.sin(car.yaw);
-  car.p.x+=lx*lane-fx*row;
-  car.p.z+=lz*lane-fz*row;
-}
-car.v=0;
-// Sample the ground directly below the spawn point. If the lane offset
-// lands off the drivable surface, retry at the road centre.
-let g0=gy(car.p.x,car.p.z,6000*S+300);
-if(g0==null&&netEnabled){
-  car.p.x=GRID.pos[0]*S;
-  car.p.z=GRID.pos[2]*S;
-  g0=gy(car.p.x,car.p.z,6000*S+300);
-}
-dbg.hit=g0!=null;car.p.y=g0??-92*S
-};
-const rl=new T.Line(new T.BufferGeometry().setFromPoints([...ROUTE,ROUTE[0]].map(p=>new T.Vector3(p[0]*S,p[1]*S+1,p[2]*S))),new T.LineBasicMaterial({color:0xff3b30}));rl.visible=false;rl.frustumCulled=false;sc.add(rl);
-const K=new Set();
-let cm=1;
 
-// MOBILE TOUCH CONTROLS: pointer-ID-safe pedals and motion steering.
-function setupMobileControls(){
-  for(const [id,key] of [['mobileBrakeZone','KeyS'],['mobileGasZone','KeyW']]){
-    const el=$(id);if(!el)continue;
-    const ptrs=new Set();
-    el.addEventListener('pointerdown',e=>{
+  const mapCanvas = $('mm'), ctx = mapCanvas.getContext('2d');
+  const minX = Math.min(...ROUTE.map(a=>a[0])), maxX = Math.max(...ROUTE.map(a=>a[0]));
+  const minZ = Math.min(...ROUTE.map(a=>a[2])), maxZ = Math.max(...ROUTE.map(a=>a[2]));
+  const scale = 160/Math.max(maxX-minX,maxZ-minZ);
+  const mapPoint = (x,z) => [10+(x/S-minX)*scale,10+(z/S-minZ)*scale];
+  function drawHUD() {
+    $('sp').textContent = Math.round(Math.abs(speed)*3.6);
+    $('rh').textContent = 'LAP '+race.lap+'/'+totalLaps+'  ·  TIME '+fmt(race.time)+
+      '  ·  LAP '+fmt(race.lapTime)+'  ·  CP '+race.next+'/'+cps.length;
+    const c = cps[race.next], dx = c.x-p.x, dz = c.z-p.z;
+    const side = -(dx*Math.cos(yaw)-dz*Math.sin(yaw));
+    const ahead = dx*Math.sin(yaw)+dz*Math.cos(yaw);
+    $('arw').style.transform = 'rotate('+Math.atan2(side,ahead)+'rad)';
+    $('ad').textContent = Math.round(Math.hypot(dx,dz))+' m to '+(race.next===0?'start / finish':'checkpoint');
+    ctx.clearRect(0,0,180,180);
+    ctx.beginPath();
+    ROUTE.forEach((a,i) => {
+      const [x,y] = mapPoint(a[0]*S,a[2]*S);
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = '#a8b7cc'; ctx.lineWidth = 3; ctx.stroke();
+    function dot(x,z,r,color) {
+      ctx.beginPath(); ctx.arc(...mapPoint(x,z),r,0,Math.PI*2);
+      ctx.fillStyle = color; ctx.fill();
+    }
+    dot(c.x,c.z,4,'#65ff96');
+    if (online) for (const other of net.cars.values()) {
+      if (Number.isFinite(other.x) && Number.isFinite(other.z)) dot(other.x,other.z,2.5,'#89c7ff');
+    }
+    dot(p.x,p.z,4.5,'#ff5a50');
+  }
+
+  function updateEffects(dt) {
+    const gas = canDrive && (keys.has('KeyW') || input.gas);
+    const v = Math.abs(speed);
+    gear = 1;
+    while (gear<6 && v>gears[gear]) gear++;
+    rpm = Math.max(900+(gas?1800:0),900+clamp((v-gears[gear-1])/(gears[gear]-gears[gear-1]),0,1)*6100);
+    sounds.engine(rpm,gas,race.state!=='waiting' && race.state!=='halted' && race.state!=='done');
+    if (gear>oldGear && gas) flameBurst = 1;
+    oldGear = gear;
+    flameBurst = Math.max(0,flameBurst-dt*3);
+    const length = gas && speed>.5 ? (.28+Math.random()*.3+flameBurst*1.1)*(.6+Math.min(1,v/40)*.4) : 0;
+    for (const flame of flames) {
+      flame.visible = length>.05;
+      if (flame.visible) flame.scale.set(1+Math.random()*.2,1+Math.random()*.2,length);
+    }
+  }
+
+  addEventListener('keydown',e => {
+    if (e.code==='F2') e.preventDefault();
+    keys.add(e.code);
+    if (e.repeat) return;
+    if (e.code==='KeyR') respawn();
+    if (e.code==='KeyL') routeLine.visible = !routeLine.visible;
+    if (e.code==='KeyC') { camMode = (camMode+1)%4; snapped = false; }
+    if (e.code==='KeyM') sounds.toggle();
+    if (e.code==='KeyN') wallsOn = !wallsOn;
+    if (e.code==='F2') $('debug').hidden = !$('debug').hidden;
+  });
+  addEventListener('keyup',e => keys.delete(e.code));
+
+  resetGrid();
+  placeGate();
+  updateCamera(0);
+  const clock = new T.Clock();
+  renderer.setAnimationLoop(() => {
+    const dt = Math.min(clock.getDelta(),.05);
+    if (race.state==='halted') return;
+    step(dt);
+    updateRace(dt);
+    updateCamera(dt);
+    if (online) {
+      sendTime += dt;
+      if (sendTime>=.066) { sendTime = 0; sendPlayerState(); }
+      updateRemoteCars(dt);
+    }
+    sun.target.position.copy(p);
+    sun.position.copy(p).addScaledVector(sunDir,300);
+    updateEffects(dt);
+    if (!$('hud').hidden) drawHUD();
+    if (!$('debug').hidden) {
+      $('debug').textContent = 'Ground meshes: '+ground.length+' · Spawn hit: '+spawnGround+
+        '\nPosition: '+p.x.toFixed(1)+', '+p.y.toFixed(1)+', '+p.z.toFixed(1)+
+        '\nGear '+gear+' · RPM '+Math.round(rpm)+' · Walls '+(wallsOn?'ON':'OFF')+
+        (lastBlock?'\nLast block: '+lastBlock:'');
+    }
+    renderer.render(scene,camera);
+  });
+
+  return {begin,countdown,halt,get state(){ return race.state; }};
+}
+
+function bindDrivingControls(keys,enabled) {
+  const state = {gas:false,brake:false,steer:0};
+  const wheel = $('wheel');
+  let steeringPointer = null;
+  const pedalPointers = new Map();
+
+  for (const name of ['gas','brake']) {
+    const button = $(name), pointers = new Set();
+    pedalPointers.set(name,pointers);
+    const update = () => {
+      state[name] = pointers.size>0;
+      button.classList.toggle('pressed',state[name]);
+    };
+    button.addEventListener('pointerdown',e => {
+      if (!enabled() || (e.pointerType==='mouse' && e.button!==0)) return;
       e.preventDefault();
-      try{el.setPointerCapture(e.pointerId)}catch(_){}
-      ptrs.add(e.pointerId);K.add(key);
+      pointers.add(e.pointerId);
+      try { button.setPointerCapture(e.pointerId); } catch {}
+      update();
     });
-    const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)K.delete(key)};
-    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,up));
+    for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+      button.addEventListener(event,e => { pointers.delete(e.pointerId); update(); });
+    }
   }
-  addEventListener('contextmenu',e=>{if(IS_TOUCH)e.preventDefault()});
-  addEventListener('blur',()=>{K.delete('KeyW');K.delete('KeyS')});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){K.delete('KeyW');K.delete('KeyS')}});
-}
-setupMobileControls();
-addEventListener('keydown',e=>{K.add(e.code);if(e.code=='KeyR')respawn();if(e.code=='KeyL')rl.visible=!rl.visible;if(e.code=='KeyC')cm=(cm+1)%4;if(e.code=='KeyM'){muted=!muted;mgn.gain.value=muted?0:.6}if(e.code=='KeyN')wallsOn=!wallsOn;});addEventListener('keyup',e=>K.delete(e.code));
-const f=new T.Vector3(),l=new T.Vector3(),n=new T.Vector3(),X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),P=[0,1,2,3].map(()=>new T.Vector3()),M=new T.Matrix4(),Q=new T.Quaternion();
-const hw=1,HD=new T.Vector3(),NN=new T.Vector3();
-const AL=new Map();let bt=0,snT=0;const snaps=[];
-function opaque(h){const mp=h.object.userData.mp;if(!mp||!h.uv)return true;try{let c=AL.get(mp);if(!c){const im=mp.image,cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);c={d:cx.getImageData(0,0,cv.width,cv.height).data,w:cv.width,h:cv.height};AL.set(mp,c)}
-const u=(h.uv.x%1+1)%1,v=(h.uv.y%1+1)%1;return c.d[(Math.min(c.h-1,(v*c.h)|0)*c.w+Math.min(c.w-1,(u*c.w)|0))*4+3]>128}catch(e){return true}}
-function blocked2(pp,dt){let gh=null,nh=0;for(const[a,b2]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){O.set(car.p.x+f.x*a+l.x*b2,pp.y+.9,car.p.z+f.z*a+l.z*b2);rc.set(O,DN);rc.far=3;const h=rc.intersectObjects(gm,false)[0];if(h&&h.face){if(!gh)gh=h;nh++}}
-if(!gh||nh<3){dbg.why='no road under car';return true}NN.copy(gh.face.normal).transformDirection(gh.object.matrixWorld);if(Math.abs(NN.y)<.8){dbg.why='slope too steep';return true}
-const dir=car.v>=0?1:-1;for(const s of[-hw,0,hw]){O.set(pp.x+l.x*s,pp.y+.75,pp.z+l.z*s);HD.set(f.x*dir,0,f.z*dir);rc.set(O,HD);rc.far=CL/2+.05+Math.abs(car.v)*dt;
-for(const h of rc.intersectObjects(solids,false)){if(!opaque(h))continue;if(h.face){NN.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(Math.abs(NN.y)<.7&&Math.abs(NN.x*f.x+NN.z*f.z)>.35){if(!wallsOn)break;dbg.why=(h.object.material.name||'?')+' / '+h.object.name;return true}}break}}return false}
-function blocked(pp,dt){const g=gy(car.p.x,car.p.z,pp.y+1.5);if(g==null||g-pp.y>.7)return true;
-const dir=car.v>=0?1:-1;let res=false;for(const o of solids)(Array.isArray(o.material)?o.material[0]:o.material).side=T.DoubleSide;for(const s of[-hw,0,hw]){O.set(pp.x+l.x*s,pp.y+.75,pp.z+l.z*s);HD.set(f.x*dir,0,f.z*dir);rc.set(O,HD);rc.far=CL/2+.05+Math.abs(car.v)*dt;
-const h=rc.intersectObjects(solids,false)[0];if(h&&h.face){NN.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(Math.abs(NN.y)<.7){res=true;break}}}for(const o of solids)(Array.isArray(o.material)?o.material[0]:o.material).side=o.userData.sd;return res}
-function step(dt){
-const mobileZones=$('mobileTouchZones');
-if(mobileZones)mobileZones.classList.toggle('active',!!canDrive);
-const th=canDrive?(K.has('KeyW')?1:0)-(K.has('KeyS')?1:0):0,stv=canDrive?Math.max(-1,Math.min(1,(K.has('KeyA')?1:0)-(K.has('KeyD')?1:0)+TILT.axis)):0;
-if(th>0)car.v+=ST.acc*dt*(1-Math.max(0,car.v)/ST.top);else if(th<0)car.v-=(car.v>0?ST.brk:8)*dt;car.v-=car.v*.15*dt;{const sl=(P[0].y-P[1].y)/Math.max(.5,hl*2);car.v-=9.81*sl*.7*dt;if(!th&&car.v!==0){const dd=Math.min(Math.abs(car.v),(3+Math.abs(car.v)*.05)*dt);car.v-=Math.sign(car.v)*dd}}if(!th&&Math.abs(car.v)<.2)car.v=0;
-car.yaw+=stv*(ST.hnd/(1+Math.abs(car.v)*.045))*dt*Math.sign(car.v);
-f.set(Math.sin(car.yaw),0,Math.cos(car.yaw));l.set(Math.cos(car.yaw),0,-Math.sin(car.yaw));const pp=car.p.clone();car.p.addScaledVector(f,car.v*dt);let playerHit=false;if(netEnabled){
-  const myForward={x:Math.sin(car.yaw),z:Math.cos(car.yaw)};
-  const mySide={x:Math.cos(car.yaw),z:-Math.sin(car.yaw)};
-  const halfLength=2.45,halfWidth=1.28;
-  for(const [otherId,other] of netPlayers){
-    if(!Number.isFinite(other.x)||!Number.isFinite(other.z))continue;
-    if(Number.isFinite(other.y)&&Math.abs(car.p.y-other.y)>2.2)continue;
-    const dx=car.p.x-other.x,dz=car.p.z-other.z;
-    const otherYaw=Number(other.yaw)||0;
-    const of={x:Math.sin(otherYaw),z:Math.cos(otherYaw)};
-    const os={x:Math.cos(otherYaw),z:-Math.sin(otherYaw)};
-    const axes=[myForward,mySide,of,os];
-    let minOverlap=Infinity,bestX=0,bestZ=0,collides=true;
-    for(const axis of axes){
-      const aRadius=halfLength*Math.abs(myForward.x*axis.x+myForward.z*axis.z)+halfWidth*Math.abs(mySide.x*axis.x+mySide.z*axis.z);
-      const bRadius=halfLength*Math.abs(of.x*axis.x+of.z*axis.z)+halfWidth*Math.abs(os.x*axis.x+os.z*axis.z);
-      const signed=dx*axis.x+dz*axis.z;
-      const overlap=aRadius+bRadius-Math.abs(signed);
-      if(overlap<=0){collides=false;break;}
-      if(overlap<minOverlap){
-        minOverlap=overlap;
-        const sign=signed>=0?1:-1;
-        bestX=axis.x*sign;bestZ=axis.z*sign;
+
+  function steer(e) {
+    const box = wheel.getBoundingClientRect();
+    if (!box.width) return;
+    const x = clamp((e.clientX-box.left-box.width/2)/(box.width*.39),-1,1);
+    const amount = Math.abs(x)<.1 ? 0 : Math.sign(x)*(Math.abs(x)-.1)/.9;
+    state.steer = -amount;
+    wheel.style.setProperty('--rotation',(amount*85)+'deg');
+  }
+  function releaseWheel() {
+    const id = steeringPointer;
+    steeringPointer = null;
+    state.steer = 0;
+    wheel.style.setProperty('--rotation','0deg');
+    if (id!==null && wheel.hasPointerCapture(id)) {
+      try { wheel.releasePointerCapture(id); } catch {}
+    }
+  }
+  wheel.addEventListener('pointerdown',e => {
+    if (!enabled() || steeringPointer!==null || (e.pointerType==='mouse' && e.button!==0)) return;
+    e.preventDefault();
+    steeringPointer = e.pointerId;
+    try { wheel.setPointerCapture(e.pointerId); } catch {}
+    steer(e);
+  });
+  wheel.addEventListener('pointermove',e => {
+    if (e.pointerId===steeringPointer && enabled()) steer(e);
+  });
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+    wheel.addEventListener(event,e => { if (e.pointerId===steeringPointer) releaseWheel(); });
+  }
+  $('mobileControls').addEventListener('contextmenu',e => e.preventDefault());
+
+  state.clear = () => {
+    keys.clear();
+    for (const [name,pointers] of pedalPointers) {
+      const button = $(name), ids = [...pointers];
+      pointers.clear(); state[name] = false;
+      button.classList.remove('pressed');
+      for (const id of ids) if (button.hasPointerCapture(id)) {
+        try { button.releasePointerCapture(id); } catch {}
       }
     }
-    if(collides){
-      // Push the local car clear of the opponent, with a small safety gap.
-      car.p.x+=bestX*(minOverlap+.16);
-      car.p.z+=bestZ*(minOverlap+.16);
-      // Remove velocity into the other car and add a noticeable impact bounce.
-      const forwardDot=myForward.x*bestX+myForward.z*bestZ;
-      const into=car.v*forwardDot;
-      if(into<0)car.v-=1.75*into*forwardDot;
-      car.v*=.82;
-      if(Math.abs(car.v)<1.2)car.v=0;
-      playerHit=true;
-      break;
+    releaseWheel();
+  };
+  addEventListener('blur',state.clear);
+  addEventListener('orientationchange',state.clear);
+  document.addEventListener('visibilitychange',() => { if (document.hidden) state.clear(); });
+  return state;
+}
+
+function createFlames(hold,model,def,bounds) {
+  const names = def.key==='veilside'?['Object_108']:def.key==='panspeed'?['Object_78','Object_91']:[];
+  const samples = [{x:0,y:0,z:Infinity,n:0},{x:0,y:0,z:Infinity,n:0}];
+  const point = new T.Vector3();
+  model.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    let exhaust = false;
+    for (let o=mesh;o;o=o.parent) {
+      if (/exhaust/i.test(o.name) || names.includes(o.name)) { exhaust = true; break; }
     }
-  }
-}
-if(playerHit){thud(Math.min(1,Math.max(.25,Math.abs(car.v)/22)));bt=0;}else if(blocked2(pp,dt)){car.p.copy(pp);bt+=dt;if(Math.abs(car.v)>3){thud(Math.min(1,Math.abs(car.v)/25));car.v=-car.v*.15}else car.v=0;if(bt>1.2&&snaps.length&&(K.has('KeyW')||K.has('KeyS'))){const s0=snaps[0];car.p.copy(s0.p);car.yaw=s0.yaw;car.v=0;bt=0;dbg.why='auto-unstuck (moved back)'}}else{bt=0;snT+=dt;if(snT>.5){snT=0;snaps.push({p:car.p.clone(),yaw:car.yaw});if(snaps.length>5)snaps.shift()}}
-let ys=0;[[hl,0],[-hl,0],[0,hw],[0,-hw]].forEach(([a,b],i)=>{const x=car.p.x+f.x*a+l.x*b,z=car.p.z+f.z*a+l.z*b,g=gy(x,z,car.p.y+1.5)??car.p.y;P[i].set(x,g,z);ys+=g});
-{const gc=gy(car.p.x,car.p.z,car.p.y+1.5);car.p.y=Math.max(ys/4,gc??-1e9)+.03}
-Y.copy(P[0]).sub(P[1]);Z.copy(P[2]).sub(P[3]);n.crossVectors(Y,Z).normalize();if(n.y<0)n.negate();Y.copy(n);
-Z.copy(f).addScaledVector(Y,-f.dot(Y)).normalize();X.crossVectors(Y,Z).normalize();M.makeBasis(X,Y,Z);Q.setFromRotationMatrix(M);car.q.slerp(Q,Math.min(1,dt*30));
-hold.position.copy(car.p);hold.quaternion.copy(car.q)}
-const cp=new T.Vector3(),ct=new T.Vector3(),CAMS=[[4.6,1.7],[5.8,2.1],[0,1.3,1.0],eyeP];let camOff=null;
-function camUp(dt,snap){f.set(Math.sin(car.yaw),0,Math.cos(car.yaw));
-cam.near=cm>=2?.08:.3;if(cm>=2){const lo=CAMS[cm];cam.position.copy(hold.localToWorld(cp.set(lo[0],lo[1],lo[2])));cam.lookAt(hold.localToWorld(ct.set(lo[0],lo[1]-.9,20)))}
-else{const cc=CAMS[cm];cp.copy(car.p).addScaledVector(f,-(cc[0]+Math.max(0,car.v)*.008));cp.y+=cc[1];{if(snap||!camOff)camOff=cp.clone().sub(car.p);else camOff.lerp(cp.clone().sub(car.p),1-Math.exp(-8*dt));cam.position.copy(car.p).add(camOff)}ct.copy(car.p).addScaledVector(f,4);ct.y+=1.1;cam.lookAt(ct)}
-const tf=cm==3?78:65+Math.min(6,Math.max(0,car.v)*.08);cam.fov+=(tf-cam.fov)*Math.min(1,dt*3);cam.updateProjectionMatrix()}
-
-const NL=+$('laps').value||3,nR=ROUTE.length,cps=[];
-/* Place race checkpoints approximately every 1 km along the scaled route. */
-let sinceCP=0;
-for(let i=0;i<nR;i++){
-  const a=ROUTE[i],b=ROUTE[(i+1)%nR],dx=b[0]-a[0],dz=b[2]-a[2];
-  const seg=Math.hypot(dx,dz)*S;
-  if(i===0||sinceCP>=1000){
-    const next=ROUTE[(i+1)%nR],tx=next[0]-a[0],tz=next[2]-a[2],tl=Math.hypot(tx,tz)||1;
-    cps.push({x:a[0]*S,y:a[1]*S,z:a[2]*S,tx:tx/tl,tz:tz/tl});
-    sinceCP=0;
-  }
-  sinceCP+=seg;
-}
-const GWm=2600*S,gate=new T.Group(),gm2=new T.MeshBasicMaterial({color:0x2dff6a,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
-const gpl=new T.Mesh(new T.PlaneGeometry(GWm*2,7),gm2);gpl.position.y=3.5;gate.add(gpl);
-for(const sx of[-1,1]){const p=new T.Mesh(new T.CylinderGeometry(.25,.25,8,8),new T.MeshBasicMaterial({color:0xffffff}));p.position.set(sx*GWm,4,0);gate.add(p)}
-sc.add(gate);
-const R2={st:'waiting',cd:0,t:0,lt:0,lap:1,next:0,first:true,best:null,laps:[]};
-let pb=null;const pbk='pb:'+(CD?CD[0]:'car');try{pb=JSON.parse(localStorage.getItem(pbk)||'null')}catch(e){}
-const fmt=t=>t==null?'--:--.---':Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0');
-const beep=(f,d)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(mgn);o.start();o.stop(ac.currentTime+d)};
-function place(){const c=cps[R2.next];gate.position.set(c.x,gy(c.x,c.z,c.y+4)??c.y,c.z);gate.rotation.y=Math.atan2(c.tx,c.tz);gm2.color.set(R2.next==0?0xffffff:0x2dff6a)}
-function startRace(){
-  reset();
-
-  // Synchronize the previous position with the new starting position.
-  pp2.copy(car.p);
-
-  Object.assign(R2,{
-    st:'run',
-    cd:0,
-    t:0,
-    lt:0,
-    lap:1,
-    next:0,
-    first:true,
-    best:null,
-    laps:[]
-  });
-
-  canDrive=true;
-
-  $('res').style.display='none';
-  $('rh').style.display=
-    $('mm').style.display=
-    $('nav').style.display='block';
-
-  $('cd').textContent='GO!';
-
-  setTimeout(()=>{
-    if(R2.st==='run')$('cd').textContent='';
-  },900);
-
-  place();
-}
-netStartRaceHandler=startRace;
-
-if(netRaceStartPending){
-  netRaceStartPending=false;
-  startRace();
-}
-function respawn(){if(R2.st=='cd'||R2.first){reset();return}const c=cps[(R2.next-1+cps.length)%cps.length];car.p.set(c.x,c.y,c.z);car.yaw=Math.atan2(c.tx,c.tz);car.v=0;car.p.y=gy(c.x,c.z,c.y+4)??c.y;snaps.length=0;bt=0}
-function crossed(c,p0,p1){const d0=(p0.x-c.x)*c.tx+(p0.z-c.z)*c.tz,d1=(p1.x-c.x)*c.tx+(p1.z-c.z)*c.tz;if(d0<0&&d1>=0){const t=d0/(d0-d1),lx=p0.x+(p1.x-p0.x)*t-c.x,lz=p0.z+(p1.z-p0.z)*t-c.z;return Math.abs(-lx*c.tz+lz*c.tx)<GWm*1.3}return false}
-function finish(){
-  R2.st='done';
-  canDrive=false;
-  car.v=0;
-
-  // Notify the multiplayer server that this player finished.
-  if(netEnabled&&netSocket&&netSocket.connected){
-    netSocket.emit('race:finish',{},reply=>{
-      if(!reply||!reply.ok){
-        console.warn('Finish report failed:',reply?.error);
-      }
-    });
-  }
-
-  const tot=R2.t;let nb='';if(!pb||tot<pb.race){pb=Object.assign({},pb,{race:tot});nb=' (new record)'}if(!pb.lap||R2.best<pb.lap)pb.lap=R2.best;try{localStorage.setItem(pbk,JSON.stringify(pb))}catch(e){}
-$('res').innerHTML='<h2 style="margin:0">RACE FINISHED</h2><div>Total time: <b>'+fmt(tot)+'</b>'+nb+'</div><div>Best lap: <b>'+fmt(R2.best)+'</b></div><div style="font-size:13px;opacity:.8">'+R2.laps.map((t,i)=>'Lap '+(i+1)+': '+fmt(t)).join('<br>')+'</div><div style="font-size:12px;opacity:.7">Personal best: race '+fmt(pb.race)+', lap '+fmt(pb.lap)+'</div><button id="rr">RESTART RACE</button><button id="rm">CHANGE CAR / MAP</button>';$('res').style.display='grid';$('rr').onclick=startRace;$('rm').onclick=()=>location.reload()}
-const mm=$('mm'),mcx=mm.getContext('2d');let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;for(const p of ROUTE){mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mnz=Math.min(mnz,p[2]);mxz=Math.max(mxz,p[2])}
-const msc=160/Math.max(mxx-mnx,mxz-mnz),mpt=(x,z)=>[10+(x/S-mnx)*msc,10+(z/S-mnz)*msc];
-function drawMap(){mcx.clearRect(0,0,180,180);mcx.strokeStyle='#8a93a6';mcx.lineWidth=3;mcx.beginPath();ROUTE.forEach((p,i)=>{const q=mpt(p[0]*S,p[2]*S);i?mcx.lineTo(q[0],q[1]):mcx.moveTo(q[0],q[1])});mcx.closePath();mcx.stroke();
-const c=cps[R2.next],a=mpt(c.x,c.z);mcx.fillStyle='#2dff6a';mcx.beginPath();mcx.arc(a[0],a[1],4,0,7);mcx.fill();const b=mpt(car.p.x,car.p.z);mcx.fillStyle='#ff3b30';mcx.beginPath();mcx.arc(b[0],b[1],5,0,7);mcx.fill()}
-let pp2=car.p.clone();
-function raceTick(dt){
-if(R2.st=='cd'){const t0=R2.cd;R2.cd-=dt;if(Math.ceil(t0)!==Math.ceil(R2.cd)){if(R2.cd>0)beep(440,.15);else beep(880,.5)}
-$('cd').textContent=R2.cd>3?'':R2.cd>0?String(Math.ceil(R2.cd)):'GO!';
-if(R2.cd<=0){R2.st='run';canDrive=true;setTimeout(()=>{$('cd').textContent=''},900)}}
-else if(R2.st=='run'){R2.t+=dt;R2.lt+=dt;const c=cps[R2.next];
-if(crossed(c,pp2,car.p)){beep(660,.1);
-if(R2.next==0){if(R2.first){R2.first=false;R2.lt=0}else{R2.laps.push(R2.lt);R2.best=R2.best==null?R2.lt:Math.min(R2.best,R2.lt);R2.lt=0;if(R2.lap>=NL){finish();pp2.copy(car.p);return}R2.lap++}}
-R2.next=(R2.next+1)%cps.length;place()}}
-pp2.copy(car.p);
-$('rh').textContent='LAP '+Math.min(R2.lap,NL)+'/'+NL+'   TIME '+fmt(R2.t)+'   LAP TIME '+fmt(R2.lt)+'   BEST '+fmt(R2.best)+'   CP '+R2.next+'/'+cps.length;
-const c2=cps[R2.next],dx=c2.x-car.p.x,dz=c2.z-car.p.z,fx=Math.sin(car.yaw),fz=Math.cos(car.yaw),ang=Math.atan2(dx*fz*-1+dz*fx*-1*-1,dx*fx+dz*fz);
-$('arw').style.transform='rotate('+(-Math.atan2(dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw),dx*fx+dz*fz))+'rad)';$('ad').textContent=Math.round(Math.hypot(dx,dz))+' m to '+(R2.next==0?'start/finish':'checkpoint');void ang;
-drawMap()}
-reset();step(0);camUp(0,true);const ck=new T.Clock();let netSendTimer=0;
-if(!netEnabled){
-  reset();pp2.copy(car.p);
-  R2.st='cd';R2.cd=4;
-  $('rh').style.display=$('mm').style.display=$('nav').style.display='block';
-  place();
-}
-
-r.setAnimationLoop(()=>{
-  const dt=Math.min(ck.getDelta(),.05);
-
-  step(dt);
-  raceTick(dt);
-  camUp(dt);
-
-  netSendTimer+=dt;
-
-  if(netEnabled&&netSocket&&netSocket.connected&&netSendTimer>=.066){
-    netSendTimer=0;
-
-    netSocket.emit('player:update',{
-      x:car.p.x,
-      y:car.p.y,
-      z:car.p.z,
-      yaw:car.yaw,
-      speed:car.v,
-      lap:R2.lap,
-      checkpoint:R2.next,
-      car:nm
-    });
-  }
-
-  updateRemoteCars();
-
-  sun.target.position.copy(car.p);
-  sun.position.copy(car.p).addScaledVector(sd,300);
-
-  aud();
-  flame(dt);
-
-  $('sp').textContent=Math.round(Math.abs(car.v)*3.6);
-
-  dv.textContent=
-    'ground meshes: '+gm.length+
-    ' | spawn ground hit: '+dbg.hit+
-    '\npos '+car.p.x.toFixed(0)+
-    ', '+car.p.y.toFixed(1)+
-    ', '+car.p.z.toFixed(0)+
-    ' | scale '+S+
-    ' | camera: '+['chase','far chase','hood','cockpit'][cm]+' (C)'+
-    ' | gear '+gearV+
-    ' | rpm '+Math.round(rpmV/50)*50+
-    ' | M mute | N walls:'+(wallsOn?'on':'off')+
-    (dbg.why?'\nlast block: '+dbg.why:'');
-
-  r.render(sc,cam);
-});
-
-// Tell the server that this player's map, car and racing scene
-// are completely loaded and ready for the synchronized countdown.
-if(netEnabled&&netSocket&&netSocket.connected){
-  netSocket.emit('race:loaded',{},reply=>{
-    if(!reply||!reply.ok){
-      setNetStatus(reply?.error||'Could not confirm race loading.');
-    }else{
-      setNetStatus('Your racing scene is loaded. Waiting for other players...');
+    if (!exhaust) return;
+    const position = mesh.geometry.attributes.position;
+    if (!position) return;
+    for (let i=0;i<position.count;i++) {
+      point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      if (Math.abs(point.x)<.01) continue;
+      const s = samples[point.x>0?0:1];
+      s.x += point.x; s.y += point.y; s.z = Math.min(s.z,point.z); s.n++;
     }
   });
+  const positions = samples.filter(s=>s.n).map(s=>[s.x/s.n,s.y/s.n,s.z]);
+  if (!positions.length) {
+    const hx = (bounds.max.x-bounds.min.x)/2;
+    for (const k of def.key==='bmw'?[.38,.62]:[.45]) {
+      positions.push([-hx*k,.38,bounds.min.z+.03],[hx*k,.38,bounds.min.z+.03]);
+    }
+  }
+  const orange = new T.MeshBasicMaterial({color:0xff6a10,transparent:true,opacity:.85,
+    blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  const hot = new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,
+    blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  return positions.map(([x,y,z]) => {
+    const group = new T.Group();
+    const outer = new T.Mesh(new T.ConeGeometry(.08,1,10,1,true),orange);
+    const inner = new T.Mesh(new T.ConeGeometry(.045,.7,10,1,true),hot);
+    outer.rotation.x = inner.rotation.x = -Math.PI/2;
+    outer.position.z = -.5; inner.position.z = -.35;
+    group.add(outer,inner);
+    group.position.set(x,y,z+.02);
+    group.visible = false;
+    hold.add(group);
+    return group;
+  });
 }
-}
-
-</script></body></html>
+</script>
+</body>
+</html>
