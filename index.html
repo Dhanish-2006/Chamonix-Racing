@@ -238,19 +238,22 @@ h1, h2, p { margin: 0 }
       max(13px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
-  .pedals { display: flex; gap: 8px }
-  .pedals button, #wheel { pointer-events: auto; touch-action: none; color: #fff; border-color: #ffffff80 }
-  .pedals button { width: clamp(60px,12vw,90px); height: clamp(51px,16vh,85px); padding: 0; font-size: 12px }
+  .pedals, .steering-buttons { display: flex; gap: 9px; align-items: flex-end }
+  .pedals button, .steering-buttons button {
+    pointer-events: auto; touch-action: none; color: #fff;
+    border-color: #ffffff80; width: clamp(64px,13vw,96px);
+    height: clamp(58px,17vh,92px); padding: 0; font-size: 13px;
+    font-weight: 900; border-radius: 14px;
+  }
   #brake { background: #832e35e8 }
   #gas { background: #17634be8 }
-  .pedals button.pressed { box-shadow: inset 0 0 0 2px #fff; filter: brightness(1.25) }
-  #wheel {
-    width: clamp(110px,30vh,165px); aspect-ratio: 1; padding: 7px;
-    border-radius: 50%; background: #101a2bd9; display: grid; place-items: center;
+  #left { background: #24558be8 }
+  #right { background: #24558be8 }
+  .pedals button.pressed, .steering-buttons button.pressed {
+    box-shadow: inset 0 0 0 2px #fff; filter: brightness(1.25);
   }
-  #wheel svg { display: block; width: 100%; pointer-events: none; transform: rotate(var(--rotation,0deg)) }
-  body.driving #hud { bottom: calc(clamp(51px,16vh,85px) + 24px); font-size: 29px }
-  body.driving #mm { bottom: calc(clamp(110px,30vh,165px) + 20px); width: 90px; height: 90px }
+  body.driving #hud { bottom: calc(clamp(58px,17vh,92px) + 24px); font-size: 29px }
+  body.driving #mm { bottom: 13px; width: 90px; height: 90px }
 }
 </style>
 </head>
@@ -364,14 +367,10 @@ h1, h2, p { margin: 0 }
     <button id="brake" type="button">BRAKE</button>
     <button id="gas" type="button">GAS</button>
   </div>
-  <button id="wheel" type="button" aria-label="Steering wheel. Press either side or drag left and right.">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" stroke-width="8"/>
-      <path d="M13 44h74M50 50v39" stroke="currentColor" stroke-width="7"/>
-      <circle cx="50" cy="50" r="12" fill="currentColor"/>
-      <path d="M42 20h16" stroke="#ff5a50" stroke-width="5" stroke-linecap="round"/>
-    </svg>
-  </button>
+  <div class="steering-buttons" aria-label="Steering controls">
+    <button id="left" type="button" aria-label="Turn left">◀ LEFT</button>
+    <button id="right" type="button" aria-label="Turn right">RIGHT ▶</button>
+  </div>
 </div>
 
 <div id="rotate">
@@ -1802,17 +1801,23 @@ function buildRace(map,model,def,totalLaps,online) {
 
 function bindDrivingControls(keys,enabled) {
   const state = {gas:false,brake:false,steer:0};
-  const wheel = $('wheel');
-  let steeringPointer = null;
-  const pedalPointers = new Map();
+  const buttonPointers = new Map();
 
-  for (const name of ['gas','brake']) {
+  for (const name of ['gas','brake','left','right']) {
     const button = $(name), pointers = new Set();
-    pedalPointers.set(name,pointers);
+    buttonPointers.set(name,pointers);
+
     const update = () => {
-      state[name] = pointers.size>0;
-      button.classList.toggle('pressed',state[name]);
+      if (name==='left' || name==='right') {
+        const leftDown = buttonPointers.get('left').size>0;
+        const rightDown = buttonPointers.get('right').size>0;
+        state.steer = leftDown===rightDown ? 0 : (leftDown ? 1 : -1);
+      } else {
+        state[name] = pointers.size>0;
+      }
+      button.classList.toggle('pressed',pointers.size>0);
     };
+
     button.addEventListener('pointerdown',e => {
       if (!enabled() || (e.pointerType==='mouse' && e.button!==0)) return;
       e.preventDefault();
@@ -1820,54 +1825,29 @@ function bindDrivingControls(keys,enabled) {
       try { button.setPointerCapture(e.pointerId); } catch {}
       update();
     });
+
     for (const event of ['pointerup','pointercancel','lostpointercapture']) {
-      button.addEventListener(event,e => { pointers.delete(e.pointerId); update(); });
+      button.addEventListener(event,e => {
+        pointers.delete(e.pointerId);
+        update();
+      });
     }
   }
 
-  function steer(e) {
-    const box = wheel.getBoundingClientRect();
-    if (!box.width) return;
-    const x = clamp((e.clientX-box.left-box.width/2)/(box.width*.39),-1,1);
-    const amount = Math.abs(x)<.1 ? 0 : Math.sign(x)*(Math.abs(x)-.1)/.9;
-    state.steer = -amount;
-    wheel.style.setProperty('--rotation',(amount*85)+'deg');
-  }
-  function releaseWheel() {
-    const id = steeringPointer;
-    steeringPointer = null;
-    state.steer = 0;
-    wheel.style.setProperty('--rotation','0deg');
-    if (id!==null && wheel.hasPointerCapture(id)) {
-      try { wheel.releasePointerCapture(id); } catch {}
-    }
-  }
-  wheel.addEventListener('pointerdown',e => {
-    if (!enabled() || steeringPointer!==null || (e.pointerType==='mouse' && e.button!==0)) return;
-    e.preventDefault();
-    steeringPointer = e.pointerId;
-    try { wheel.setPointerCapture(e.pointerId); } catch {}
-    steer(e);
-  });
-  wheel.addEventListener('pointermove',e => {
-    if (e.pointerId===steeringPointer && enabled()) steer(e);
-  });
-  for (const event of ['pointerup','pointercancel','lostpointercapture']) {
-    wheel.addEventListener(event,e => { if (e.pointerId===steeringPointer) releaseWheel(); });
-  }
   $('mobileControls').addEventListener('contextmenu',e => e.preventDefault());
 
   state.clear = () => {
     keys.clear();
-    for (const [name,pointers] of pedalPointers) {
+    for (const [name,pointers] of buttonPointers) {
       const button = $(name), ids = [...pointers];
-      pointers.clear(); state[name] = false;
+      pointers.clear();
+      if (name==='gas' || name==='brake') state[name] = false;
       button.classList.remove('pressed');
       for (const id of ids) if (button.hasPointerCapture(id)) {
         try { button.releasePointerCapture(id); } catch {}
       }
     }
-    releaseWheel();
+    state.steer = 0;
   };
   addEventListener('blur',state.clear);
   addEventListener('orientationchange',state.clear);
