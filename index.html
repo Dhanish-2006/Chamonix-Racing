@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090e16">
+<link rel="preload" as="image" href="/models/loading-bg.webp" type="image/webp">
 <title>Chamonix Racing</title>
 
 <style>
@@ -190,9 +191,13 @@ h1, h2, p { margin: 0 }
 #loading {
   position: fixed; inset: 0; z-index: 16; display: grid; place-content: center;
   justify-items: center; gap: 10px; padding: 20px; text-align: center;
-  background: #0b111b;
+  background-color: #0b111b;
+  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), url('/models/loading-bg.jpg');
+  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), image-set(url('/models/loading-bg.webp') type('image/webp'), url('/models/loading-bg.jpg') type('image/jpeg'));
+  background-size: cover; background-position: center; background-repeat: no-repeat;
 }
 #loading .logo { width: 88px; height: 73px }
+#loading h2, #loading p { text-shadow: 0 2px 10px #000c }
 #hud, #help, #rh, #nav, #mm, #cd, #debug { position: fixed; z-index: 3 }
 #hud { left: max(16px,env(safe-area-inset-left)); bottom: 13px; font-size: 47px; font-weight: 850 }
 #hud small { font-size: 14px; color: #e1edfa }
@@ -348,7 +353,7 @@ h1, h2, p { margin: 0 }
 
 <div id="loading" hidden>
   <svg class="logo" aria-hidden="true"><use href="#chamLogo"/></svg>
-  <h2 id="loadTitle">Loading the circuit</h2>
+  <h2 id="loadTitle">Loading the models</h2>
   <p id="loadText" class="small" role="status"></p>
   <button id="loadBack" type="button" hidden>BACK TO MENU</button>
 </div>
@@ -1071,7 +1076,7 @@ async function startSelectedRace(online) {
   $('menu').hidden = true;
   $('loading').hidden = false;
   $('loadBack').hidden = true;
-  $('loadTitle').textContent = 'Loading the circuit';
+  $('loadTitle').textContent = 'Loading the models';
   $('loadText').textContent = 'Opening Chamonix Alps…';
   try {
     const map = await loadModel(MAP_FILE,e => {
