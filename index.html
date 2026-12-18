@@ -223,7 +223,7 @@ h1, h2, p { margin: 0 }
   text-shadow: 0 1px 6px #000; font-size: 11px;
 }
 #arw { display: inline-block; color: #6aff9c; font-size: 30px; line-height: 1 }
-#mm { bottom: 13px; right: max(13px,env(safe-area-inset-right)); background: #0b101bbb; border-radius: 10px }
+#mm { top: 96px; left: 50%; transform: translateX(-50%); background: #0b101bbb; border-radius: 10px }
 #cd {
   inset: 0; pointer-events: none; display: grid; place-items: center;
   font-size: clamp(60px,15vw,120px); font-weight: 950; text-shadow: 0 4px 22px #0009;
@@ -249,7 +249,7 @@ h1, h2, p { margin: 0 }
   #help { display: none }
   #mobileControls.active {
     position: fixed; inset: 0; z-index: 7; pointer-events: none;
-    display: flex; justify-content: space-between; align-items: flex-end;
+    display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-end;
     padding: 0 max(15px,env(safe-area-inset-right))
       max(13px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -277,7 +277,7 @@ h1, h2, p { margin: 0 }
     box-shadow: inset 0 0 0 2px #fff; filter: brightness(1.25);
   }
   body.driving #hud { bottom: calc(clamp(58px,17vh,92px) + 24px); font-size: 29px }
-  body.driving #mm { bottom: 13px; width: 90px; height: 90px }
+  body.driving #mm { top: 96px; bottom: auto; width: 90px; height: 90px }
 }
 </style>
 </head>
