@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#090e16">
-<link rel="preload" as="image" href="/models/loading-bg.webp" type="image/webp">
+<link rel="preload" as="image"href="./models/loading-bg.webp" type="image/webp">
 <title>Chamonix Racing</title>
 
 <style>
@@ -203,8 +203,8 @@ h1, h2, p { margin: 0 }
   position: fixed; inset: 0; z-index: 16; display: grid; place-content: center;
   justify-items: center; gap: 10px; padding: 20px; text-align: center;
   background-color: #0b111b;
-  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), url('/models/loading-bg.jpg');
-  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), image-set(url('/models/loading-bg.webp') type('image/webp'), url('/models/loading-bg.jpg') type('image/jpeg'));
+  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), url('./models/loading-bg.jpg')
+  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), image-set(url('./models/loading-bg.webp') type('image/webp'), url('/models/loading-bg.jpg') type('image/jpeg'));
   background-size: cover; background-position: center; background-repeat: no-repeat;
 }
 #loading .logo { width: 88px; height: 73px }
@@ -435,7 +435,7 @@ window.__chamBooted = true;
 
 const $ = id => document.getElementById(id);
 const S = 0.005;
-const MAP_FILE = '/models/asphalt_injection_-_chamonixalps.glb';
+const MAP_FILE = './models/asphalt_injection_-_chamonixalps.glb';
 const SERVER = 'https://chamonix-racing.onrender.com';
 const GRID = { pos: [4638,1455,32625], yaw: -1.9336 };
 
@@ -499,7 +499,7 @@ const CARS = [
   ['aventador','Lamborghini Aventador SVJ Roadster',[9,9,8,8,8,7],'lamborghini_aventador_svj_roadster.glb',4.94,0.0493,'Large model: it may take longer to load.'],
   ['porsche','Porsche 911 GT3 R (992)',[8,8,9,9,9,6],'2024_porsche_992_gt3_r.glb',4.6,0.0002]
 ].map(([key,name,stats,file,length=4.5,floor=null,note='']) =>
-  ({key,name,stats,url:'/models/'+file,length,floor,note}));
+  ({key,name,stats,url:'./models/'+file,length,floor,note}));
 const CAR_BY_URL = new Map(CARS.map(c => [c.url,c]));
 const STAT_NAMES = ['Top speed','Acceleration','Braking','Handling','Grip','Drifting'];
 
