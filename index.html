@@ -198,7 +198,7 @@ h1, h2, p { margin: 0 }
 .lobby-row span:first-child { overflow-wrap: anywhere }
 #lobby button { padding: 7px; font-size: 11px }
 
-#raceCanvas { position: fixed; inset: 0; z-index: 0 }
+#raceCanvas { position: fixed; inset: 0; z-index: 0; touch-action: none }
 
 
 #loading {
@@ -398,7 +398,7 @@ h1, h2, p { margin: 0 }
 </div>
 
 <div id="hud" hidden><span id="sp">0</span><small> km/h</small></div>
-<div id="help" hidden>W/S gas · brake · A/D steer<br>R respawn · L route · C camera · M mute · N walls · F2 diagnostics</div>
+<div id="help" hidden>W/S gas · brake · A/D steer<br>R respawn · L route · C camera (FREE: drag, scroll) · M mute · N walls · F2 diagnostics</div>
 <div id="rh" hidden></div>
 <div id="nav" hidden><div id="arw">▲</div><div id="ad"></div></div>
 <canvas id="mm" width="180" height="180" hidden></canvas>
@@ -2044,6 +2044,35 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
   const knock = new T.Vector3(), lastHit = new Map();
   let twist = 0;
   let camMode = 1;
+  // Free look: angle round the vehicle (0 = behind), height angle and distance.
+  const look = {az:0,el:.25,dist:6}, fingers = new Map();
+  renderer.domElement.addEventListener('pointerdown',e => {
+    if (camMode!==4 || (e.pointerType==='mouse' && e.button!==0)) return;
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try { renderer.domElement.setPointerCapture(e.pointerId); } catch {}
+  });
+  const spread = () => {
+    const [a,b] = [...fingers.values()];
+    return Math.hypot(a.x-b.x,a.y-b.y);
+  };
+  renderer.domElement.addEventListener('pointermove',e => {
+    const finger = fingers.get(e.pointerId);
+    if (!finger || camMode!==4) return;
+    const dx = e.clientX-finger.x, dy = e.clientY-finger.y;
+    const gap = fingers.size===2 ? spread() : 0;
+    finger.x = e.clientX; finger.y = e.clientY;
+    if (fingers.size===1) {
+      look.az = (look.az-dx*.008)%(Math.PI*2);
+      look.el = clamp(look.el+dy*.006,.03,1.3);
+    } else if (gap) look.dist = clamp(look.dist*gap/Math.max(1,spread()),3,14);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture'])
+    renderer.domElement.addEventListener(type,e => fingers.delete(e.pointerId));
+  renderer.domElement.addEventListener('wheel',e => {
+    if (camMode!==4) return;
+    e.preventDefault();
+    look.dist = clamp(look.dist+e.deltaY*.005,3,14);
+  },{passive:false});
   let goTimer;
   const keys = new Set();
   const input = bindDrivingControls(keys,() => canDrive);
@@ -2460,7 +2489,14 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
 
   function updateCamera(dt) {
     updateDirections();
-    if (camMode>=2) {
+    if (camMode===4) {
+      const angle = yaw+Math.PI+look.az, d = look.dist*(def.bike?.7:1), flat = Math.cos(look.el)*d;
+      cameraTarget.copy(p);
+      cameraTarget.y += def.bike?.9:.8;
+      camera.position.set(Math.sin(angle)*flat,Math.sin(look.el)*d,Math.cos(angle)*flat).add(cameraTarget);
+      camera.lookAt(cameraTarget);
+      camera.near = .3;
+    } else if (camMode>=2) {
       const v = camMode===2 ? cameraPoint.set(0,def.bike?1.25:1.3,def.bike?.95:1) :
         def.bike ? cameraPoint.set(0,1.45,-.12) : cameraPoint.copy(cockpit);
       hold.updateMatrixWorld(true);
@@ -2605,9 +2641,12 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
     }
   }
 
-  const cameraModes = ['CLOSE','FOLLOW','BONNET','COCKPIT'];
+  const cameraModes = ['CLOSE','FOLLOW','BONNET','COCKPIT','FREE'];
   function cycleCamera() {
-    camMode = (camMode+1)%4;
+    camMode = (camMode+1)%5;
+    // Free look always starts from behind.
+    look.az = 0;
+    fingers.clear();
     snapped = false;
     $('cameraView').textContent = 'CAMERA: '+cameraModes[camMode];
   }
