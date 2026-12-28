@@ -529,7 +529,7 @@ const CARS = [
 const BIKES = [
   ['aprilia','Aprilia RSV4',[9,9,9,9,8,6],'aprilia_rsv4.glb',2.04,0,[.125,.455,-1.62]],
   ['s1000rr','BMW S1000RR',[9,9,9,9,8,6],'bmw_s1000rr.glb',2.07,0,[-21.5,64,-78]],
-  ['2008_ducati','Ducati 1098R',[9,10,9,9,8,6],'2008_ducati_1098r.glb',2.07,-Math.PI/2,[-.969,.973,0]],
+  ['2008_ducati','Ducati 1098R',[9,10,9,9,8,6],'2008_ducati_1098r.glb',2.07,-Math.PI/2,[[-.966,.958,.071],[-.966,.958,-.077]]],
   ['zx10r','Kawasaki ZX-10R',[9,9,8,9,8,6],'kawasaki_zx10r.glb',2.09,0,[-.215,-.16,-.88]],
   ['ninja_h2','Kawasaki Ninja H2',[10,10,8,7,8,7],'kawashaki_ninja_h2.glb',2.09,Math.PI/2,[1.08,.64,-.2]]
 ];
@@ -2385,9 +2385,10 @@ function createFlames(hold,model,def,bounds) {
   });
   const positions = samples.filter(s=>s.n).map(s=>[s.x/s.n,s.y/s.n,s.z]);
   if (def.exhaust) {
-    // Bikes: one flame at the silencer.
+    // Bikes: a flame at each silencer. def.exhaust is one point, or a list of points.
     positions.length = 0;
-    positions.push(model.localToWorld(new T.Vector3(...def.exhaust)).toArray());
+    for (const tip of Array.isArray(def.exhaust[0]) ? def.exhaust : [def.exhaust])
+      positions.push(model.localToWorld(new T.Vector3(...tip)).toArray());
   }
   if (!positions.length) {
     const hx = (bounds.max.x-bounds.min.x)/2;
