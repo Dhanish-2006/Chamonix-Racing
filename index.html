@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#090e16">
-<link rel="preload" as="image" href="/models/loading-bg.webp" type="image/webp">
+<link rel="preload" as="image"href="./models/loading-bg.webp" type="image/webp">
 <title>Chamonix Racing</title>
 
 <style>
@@ -199,14 +199,34 @@ h1, h2, p { margin: 0 }
 #lobby button { padding: 7px; font-size: 11px }
 
 #raceCanvas { position: fixed; inset: 0; z-index: 0 }
+
+
 #loading {
-  position: fixed; inset: 0; z-index: 16; display: grid; place-content: center;
-  justify-items: center; gap: 10px; padding: 20px; text-align: center;
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+
   background-color: #0b111b;
-  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), url('/models/loading-bg.jpg');
-  background-image: linear-gradient(180deg, rgba(9,14,22,.55) 0%, rgba(9,14,22,.82) 100%), image-set(url('/models/loading-bg.webp') type('image/webp'), url('/models/loading-bg.jpg') type('image/jpeg'));
-  background-size: cover; background-position: center; background-repeat: no-repeat;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(9,14,22,.35),
+      rgba(9,14,22,.55)
+    ),
+    url("./models/loading-bg.webp");
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
+
+
 #loading .logo { width: 88px; height: 73px }
 #loading h2, #loading p { text-shadow: 0 2px 10px #000c }
 #hud, #help, #rh, #nav, #mm, #cd, #debug { position: fixed; z-index: 3 }
@@ -435,7 +455,7 @@ window.__chamBooted = true;
 
 const $ = id => document.getElementById(id);
 const S = 0.005;
-const MAP_FILE = '/models/asphalt_injection_-_chamonixalps.glb';
+const MAP_FILE = './models/asphalt_injection_-_chamonixalps.glb';
 // Played on this PC or your Wi-Fi: use the server that sent this page. Otherwise: the online server.
 const SERVER = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
   ? location.origin : 'https://chamonix-racing.onrender.com';
@@ -503,7 +523,7 @@ const CARS = [
   ['fxxk','Ferrari FXX-K',[10,10,9,9,9,6],'ferrari_fxx-k.glb',4.9],
   ['shelby','Ford Shelby Super Snake',[9,9,7,7,7,9],'ford_shelby_super_snake.glb',4.83]
 ].map(([key,name,stats,file,length=4.5,floor=null,note='']) =>
-  ({key,name,stats,url:'/models/'+file,length,floor,note}));
+  ({key,name,stats,url:'./models/'+file,length,floor,note}));
 // Bikes drive with exactly the same physics as the cars. length is in metres,
 // yaw turns the model to face forward, exhaust is in the model file's own units.
 const BIKES = [
@@ -514,7 +534,7 @@ const BIKES = [
   ['ninja_h2','Kawasaki Ninja H2',[10,10,8,7,8,7],'kawashaki_ninja_h2.glb',2.09,Math.PI/2,[1.08,.64,-.2]]
 ];
 CARS.push(...BIKES.map(([key,name,stats,file,length,yaw,exhaust]) =>
-  ({key,name,stats,url:'/models/'+file,length,floor:null,note:'',yaw,exhaust,bike:true})));
+  ({key,name,stats,url:'./models/'+file,length,floor:null,note:'',yaw,exhaust,bike:true})));
 const CAR_BY_URL = new Map(CARS.map(c => [c.url,c]));
 const STAT_NAMES = ['Top speed','Acceleration','Braking','Handling','Grip','Drifting'];
 
