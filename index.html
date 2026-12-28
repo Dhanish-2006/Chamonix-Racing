@@ -456,9 +456,20 @@ window.__chamBooted = true;
 const $ = id => document.getElementById(id);
 const S = 0.005;
 const MAP_FILE = './models/asphalt_injection_-_chamonixalps.glb';
-// Played on this PC or your Wi-Fi: use the server that sent this page. Otherwise: the online server.
-const SERVER = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
-  ? location.origin : 'https://chamonix-racing.onrender.com';
+const ONLINE_SERVER = 'https://chamonix-racing.onrender.com';
+const IS_LOCAL = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+
+// Played on this PC or your Wi-Fi: use the server that sent this page, but only
+// if it really runs Socket.IO. Otherwise use the online server.
+async function findServer() {
+  if (IS_LOCAL) {
+    try {
+      const reply = await fetch('/socket.io/?EIO=4&transport=polling',{signal:AbortSignal.timeout(3000)});
+      if (reply.ok && (await reply.text()).startsWith('0{')) return location.origin;
+    } catch {}
+  }
+  return ONLINE_SERVER;
+}
 const GRID = { pos: [4638,1455,32625], yaw: -1.9336 };
 
 const ROUTE = [
@@ -732,7 +743,7 @@ async function connectRoom(mode) {
   setConnectionStatus('Connecting to the multiplayer server…');
   try {
     const {io} = await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
-    const socket = io(SERVER,{transports:['polling','websocket'],timeout:60000,autoConnect:false});
+    const socket = io(await findServer(),{transports:['polling','websocket'],timeout:60000,autoConnect:false});
     net.socket = socket;
     installSocketListeners(socket);
     await new Promise((resolve,reject) => {
@@ -765,7 +776,9 @@ async function connectRoom(mode) {
     socket.emit('room:sync');
   } catch (error) {
     leaveRoom();
-    setConnectionStatus(error.message || 'Could not connect. Try again.');
+    setConnectionStatus(/poll error|websocket error|timeout|timed out/i.test(error.message)
+      ? 'Cannot reach the multiplayer server. Wait a minute, then try again.'
+      : error.message || 'Could not connect. Try again.');
   } finally {
     net.joining = false;
     $('hostRoom').disabled = $('joinRoom').disabled = Boolean(net.room);
