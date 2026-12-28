@@ -456,9 +456,6 @@ window.__chamBooted = true;
 const $ = id => document.getElementById(id);
 const S = 0.005;
 const MAP_FILE = './models/asphalt_injection_-_chamonixalps.glb';
-// Played on this PC or your Wi-Fi: use the server that sent this page. Otherwise: the online server.
-const SERVER = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
-  ? location.origin : 'https://chamonix-racing.onrender.com';
 const GRID = { pos: [4638,1455,32625], yaw: -1.9336 };
 
 const ROUTE = [
@@ -709,48 +706,321 @@ function installSocketListeners(socket) {
     net.pendingStart = null;
     net.phase = 'lobby';
     net.ready = false;
-    if (sceneLoading || currentRace) raceProblem(data?.reason || 'The server cancelled the race.');
+    if (sceneLoading || currentRace) raceProblem(data?.reason || 'The race was cancelled.');
     else syncLobby();
   });
   socket.on('disconnect',() => {
     if (net.socket !== socket || !net.room) return;
     net.ready = false;
     clearCountdown();
-    if (sceneLoading || currentRace) raceProblem('Connection lost. Return to the menu and rejoin the room.');
+    if (sceneLoading || currentRace) raceProblem('Connection to the room was lost. Return to the menu and join again.');
     else { leaveRoom(); setConnectionStatus('Connection lost. Create or join a room again.'); }
   });
 }
 
+// ---- Multiplayer without a server ------------------------------------------
+// GitHub Pages only serves files. The player who creates a room runs the room
+// inside their own browser, and everyone else connects straight to it (PeerJS).
+const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+const ROOM_PREFIX = 'chamonix-racing-dhanish-';
+const MAX_PLAYERS = 8;
+const COUNTDOWN_MS = 3000;
+
+function loadPeerJs() {
+  if (window.Peer) return Promise.resolve();
+  return new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    script.src = PEERJS_URL;
+    script.onload = resolve;
+    script.onerror = () => { script.remove(); reject(new Error('Could not load multiplayer. Check your internet connection.')); };
+    document.head.append(script);
+  });
+}
+
+// The room rules (the same as server.js). "send" delivers a message to one player.
+function createHub(code) {
+  const players = new Map(), senders = new Map(), loaded = new Set();
+  let hostId = null, phase = 'lobby', startAt = null, raceStartedAt = null, timer = null;
+
+  const send = (id,event,data) => senders.get(id)?.(event,data);
+  const all = (event,data,except) => { for (const id of players.keys()) if (id!==except) send(id,event,data); };
+  const snapshot = () => [...players.values()].map(p => ({...p}));
+  const results = () => [...players.values()].filter(p => p.finished)
+    .sort((a,b) => a.finishTime-b.finishTime)
+    .map((p,i) => ({position:i+1,id:p.id,name:p.name,car:p.car,finishTime:p.finishTime}));
+  function publish() {
+    const list = snapshot();
+    all('room:players',list);
+    all('room:state',{hostId,phase,players:list});
+    all('room:count',players.size);
+  }
+  function completeIfAllFinished() {
+    if (phase!=='racing' || !players.size || ![...players.values()].every(p => p.finished)) return;
+    phase = 'finished';
+    all('race:complete',{results:results()});
+    publish();
+  }
+
+  const handlers = {
+    'room:enter'(id,data,ack) {
+      if (phase!=='lobby') return ack({ok:false,error:'Race has already started. Room is locked.'});
+      if (players.size>=MAX_PLAYERS) return ack({ok:false,error:'Room is full. Maximum 8 players.'});
+      hostId ??= id;
+      players.set(id,{id,name:String(data?.playerName || 'Racer').slice(0,18),
+        x:0,y:0,z:0,yaw:0,speed:0,lap:1,checkpoint:0,car:'',
+        ready:false,loaded:false,finished:false,finishTime:null});
+      ack({ok:true,roomCode:code,playerId:id,players:players.size,hostId});
+      publish();
+    },
+    'room:sync'() { publish(); },
+    'room:ready'(id,ready,ack) {
+      const player = players.get(id);
+      if (!player || phase!=='lobby') return ack({ok:false,error:'Lobby is not available.'});
+      player.ready = ready===true;
+      publish();
+      ack({ok:true,ready:player.ready});
+    },
+    'race:start'(id,_data,ack) {
+      if (id!==hostId) return ack({ok:false,error:'Only the host can start the race.'});
+      if (phase!=='lobby') return ack({ok:false,error:'Race is not in the lobby state.'});
+      if (![...players.values()].every(p => p.ready)) return ack({ok:false,error:'Everyone must press READY.'});
+      phase = 'loading';
+      loaded.clear();
+      for (const p of players.values()) Object.assign(p,{loaded:false,finished:false,finishTime:null,lap:1,checkpoint:0});
+      all('race:prepare',{players:players.size});
+      publish();
+      ack({ok:true});
+    },
+    'race:loaded'(id,_data,ack) {
+      const player = players.get(id);
+      if (!player || phase!=='loading') return ack({ok:false,error:'Race is not waiting for loading.'});
+      loaded.add(id);
+      player.loaded = true;
+      all('race:loading',{loaded:loaded.size,total:players.size});
+      ack({ok:true});
+      if (loaded.size!==players.size) return publish();
+      phase = 'countdown';
+      startAt = Date.now()+COUNTDOWN_MS;
+      all('race:countdown',{startAt,duration:COUNTDOWN_MS});
+      publish();
+      timer = setTimeout(() => {
+        phase = 'racing';
+        raceStartedAt = startAt;
+        all('race:started',{startedAt:startAt});
+        publish();
+      },COUNTDOWN_MS);
+    },
+    'player:update'(id,data) {
+      const player = players.get(id);
+      if (!player || player.finished) return;
+      for (const key of ['x','y','z','yaw','speed']) if (Number.isFinite(data?.[key])) player[key] = data[key];
+      if (Number.isInteger(data?.lap)) player.lap = data.lap;
+      if (Number.isInteger(data?.checkpoint)) player.checkpoint = data.checkpoint;
+      if (typeof data?.car==='string') player.car = data.car.slice(0,200);
+      all('player:state',{...player},id);
+    },
+    'race:finish'(id,_data,ack) {
+      const player = players.get(id);
+      if (!player || (phase!=='racing' && !player.finished)) return ack({ok:false,error:'Race is not active.'});
+      if (player.finished) return ack({ok:true});
+      Object.assign(player,{finished:true,speed:0,finishTime:Math.max(0,Date.now()-raceStartedAt)});
+      const list = results();
+      all('race:results',{results:list,totalPlayers:players.size,finishedPlayers:list.length});
+      all('race:player-finished',{id,name:player.name,finishTime:player.finishTime,
+        finishedPlayers:list.length,totalPlayers:players.size});
+      ack({ok:true});
+      completeIfAllFinished();
+    }
+  };
+
+  return {
+    receive(id,event,data,ack,send) {
+      if (event==='room:enter') senders.set(id,send);
+      else if (!players.has(id)) return;
+      handlers[event]?.(id,data,ack);
+      if (!players.has(id)) senders.delete(id);
+    },
+    leave(id) {
+      if (!players.delete(id)) return;
+      senders.delete(id);
+      loaded.delete(id);
+      all('player:left',id);
+      if (phase==='loading' || phase==='countdown') {
+        clearTimeout(timer);
+        phase = 'lobby';
+        loaded.clear();
+        for (const p of players.values()) Object.assign(p,{ready:false,finished:false,finishTime:null});
+        all('race:cancelled',{reason:'A player disconnected. Everyone must get ready again.'});
+      }
+      publish();
+      completeIfAllFinished();
+    },
+    close() { clearTimeout(timer); }
+  };
+}
+
+// Behaves like the Socket.IO socket the rest of the game was written for.
+function createPeerSocket(mode,code) {
+  const listeners = new Map(), waiting = new Map(), links = new Map();
+  let peer = null, hub = null, hostLink = null, heartbeat = null, nextAck = 0, closed = false;
+  const copy = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+  const emitLocal = (event,data) => { for (const fn of [...(listeners.get(event) || [])]) fn(data); };
+
+  function deliver(event,data) {
+    // Count down on this device's own clock, which may differ from the host's.
+    if (event==='race:countdown') data = {...data,startAt:Date.now()+data.duration};
+    emitLocal(event,data);
+  }
+  function answer(id,data) {
+    const done = waiting.get(id);
+    if (done) { waiting.delete(id); done(data); }
+  }
+  // The local player on the host talks to the hub through here. Deferred, like a real network.
+  const later = fn => setTimeout(() => { if (!closed) fn(); },0);
+  const toSelf = (event,data) => { const d = copy(data); later(() => deliver(event,d)); };
+
+  function transmit(event,data,ack) {
+    if (closed) return;
+    let id;
+    if (ack) { id = ++nextAck; waiting.set(id,ack); }
+    if (hub) {
+      const d = copy(data);
+      later(() => hub.receive('host',event,d,reply => later(() => answer(id,reply)),toSelf));
+    } else if (hostLink?.open) hostLink.send({e:event,d:data,a:id});
+  }
+
+  function lost() {
+    if (closed) return;
+    shutDown();
+    emitLocal('disconnect');
+  }
+  function shutDown() {
+    closed = true;
+    socket.connected = false;
+    clearInterval(heartbeat);
+    hub?.close();
+    waiting.clear();
+    removeEventListener('pagehide',shutDown);
+    peer?.destroy();
+  }
+
+  // Each side says "still here", so a closed tab or dead network is noticed.
+  function beat() {
+    const now = Date.now();
+    if (hub) {
+      for (const [id,link] of links) {
+        if (now-link.seen>30000) drop(id);
+        else if (link.conn.open) link.conn.send({e:'ping'});
+      }
+    } else if (now-hostLink.seen>30000) lost();
+    else if (hostLink.open) hostLink.send({e:'ping'});
+  }
+  function drop(id) {
+    const link = links.get(id);
+    if (!link) return;
+    links.delete(id);
+    link.conn.close();
+    hub.leave(id);
+  }
+
+  function acceptPlayer(conn) {
+    const id = conn.peer;
+    const link = {conn,seen:Date.now()};
+    links.set(id,link);
+    const send = (event,data) => { if (conn.open) conn.send({e:event,d:data}); };
+    conn.on('data',message => {
+      link.seen = Date.now();
+      if (!message || message.e==='ping') return;
+      hub.receive(id,message.e,message.d,reply => { if (message.a && conn.open) conn.send({ack:message.a,d:reply}); },send);
+    });
+    conn.on('close',() => drop(id));
+    conn.on('error',() => drop(id));
+  }
+
+  async function open() {
+    await loadPeerJs();
+    if (closed) return;
+    await new Promise((resolve,reject) => {
+      const timer = setTimeout(() => reject(new Error(mode==='host'
+        ? 'Could not create the room. Try again.' : 'Could not reach the room. Try again, or try another network.')),30000);
+      const ok = () => { clearTimeout(timer); resolve(); };
+      const fail = text => { clearTimeout(timer); reject(new Error(text)); };
+      peer = mode==='host' ? new window.Peer(ROOM_PREFIX+code) : new window.Peer();
+      peer.on('error',error => {
+        if (error.type==='unavailable-id') fail('That room already exists. Choose another code or join it.');
+        else if (error.type==='peer-unavailable') fail('Room not found.');
+        else fail('Connection problem ('+error.type+'). Try again.');
+      });
+      // Losing the matchmaking service does not end a race, but the host needs it for new players.
+      peer.on('disconnected',() => setTimeout(() => { if (!closed && !peer.destroyed) peer.reconnect(); },2000));
+      peer.on('open',() => {
+        if (mode==='host') {
+          if (hub) return;
+          hub = createHub(code);
+          peer.on('connection',acceptPlayer);
+          ok();
+        } else if (!hostLink) {
+          hostLink = peer.connect(ROOM_PREFIX+code,{reliable:true,serialization:'json'});
+          hostLink.seen = Date.now();
+          hostLink.on('open',ok);
+          hostLink.on('data',message => {
+            hostLink.seen = Date.now();
+            if (!message || message.e==='ping') return;
+            if (message.ack) answer(message.ack,message.d);
+            else deliver(message.e,message.d);
+          });
+          hostLink.on('close',lost);
+          hostLink.on('error',lost);
+        }
+      });
+    });
+    if (closed) return;
+    socket.connected = true;
+    heartbeat = setInterval(beat,3000);
+    addEventListener('pagehide',shutDown);
+  }
+
+  const socket = {
+    connected:false,
+    on(event,fn) { if (!listeners.has(event)) listeners.set(event,new Set()); listeners.get(event).add(fn); },
+    emit(event,data,ack) { transmit(event,data,ack); },
+    timeout(ms) {
+      const request = (event,data,callback) => {
+        let finished = false;
+        const end = (error,reply) => { if (!finished) { finished = true; clearTimeout(timer); callback(error,reply); } };
+        const timer = setTimeout(() => end(new Error('The room did not answer.')),ms);
+        transmit(event,data,reply => end(null,reply));
+      };
+      return {
+        emit:request,
+        emitWithAck:(event,data) => new Promise((resolve,reject) =>
+          request(event,data,(error,reply) => error ? reject(error) : resolve(reply)))
+      };
+    },
+    open,
+    disconnect:shutDown
+  };
+  return socket;
+}
+
 async function connectRoom(mode) {
   if (net.joining || net.room) return;
-  const roomCode = $('roomCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8);
+  let roomCode = $('roomCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,8);
+  // The default code is shared by everyone, so a new room gets a random one.
+  if (mode==='host' && (!roomCode || roomCode==='CHAMONIX'))
+    roomCode = Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'X');
   if (!roomCode) { setConnectionStatus('Enter a room code first.'); return; }
   const playerName = ($('playerName').value.trim() || 'Racer').slice(0,18);
   save('chamName',playerName);
   net.joining = true;
   $('hostRoom').disabled = $('joinRoom').disabled = $('go').disabled = true;
-  setConnectionStatus('Connecting to the multiplayer server…');
+  setConnectionStatus(mode==='host' ? 'Creating the room…' : 'Joining the room…');
   try {
-    const {io} = await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
-    const socket = io(SERVER,{transports:['polling','websocket'],timeout:60000,autoConnect:false});
+    const socket = createPeerSocket(mode,roomCode);
     net.socket = socket;
     installSocketListeners(socket);
-    await new Promise((resolve,reject) => {
-      const timer = setTimeout(() => done(new Error('Server connection timed out.')),60000);
-      function onConnect() { done(); }
-      function onError(error) { done(error); }
-      function done(error) {
-        clearTimeout(timer);
-        socket.off('connect',onConnect);
-        socket.off('connect_error',onError);
-        if (error) reject(error); else resolve();
-      }
-      socket.once('connect',onConnect);
-      socket.once('connect_error',onError);
-      socket.connect();
-    });
-    const event = mode === 'host' ? 'room:create' : 'room:join';
-    const reply = await socket.timeout(15000).emitWithAck(event,{roomCode,playerName});
+    await socket.open();
+    const reply = await socket.timeout(15000).emitWithAck('room:enter',{playerName});
     if (!reply?.ok) throw new Error(reply?.error || 'Could not enter the room.');
     net.room = reply.roomCode;
     net.id = reply.playerId;
@@ -761,7 +1031,7 @@ async function connectRoom(mode) {
     $('roomCode').value = net.room;
     $('leaveRoom').hidden = false;
     $('go').firstChild.textContent = 'OPEN ONLINE GARAGE ';
-    setConnectionStatus('Room '+net.room+' joined. Open the garage, select your car, and press Ready.');
+    setConnectionStatus('Room '+net.room+(mode==='host'?' created. Share this code and keep this tab open.':' joined.')+' Open the garage, select your car, and press Ready.');
     socket.emit('room:sync');
   } catch (error) {
     leaveRoom();
