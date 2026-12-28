@@ -1711,6 +1711,9 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
   let snapped = false, spawnGround = false, lastBlock = '';
   let blockTime = 0, snapTime = 0, sendTime = 0;
   const snaps = [];
+  // Being hit: a shove that fades out, a twist of the nose, and when each rival last hit us.
+  const knock = new T.Vector3(), lastHit = new Map();
+  let twist = 0;
   let camMode = 1;
   let goTimer;
   const keys = new Set();
@@ -1756,7 +1759,8 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
     }
     spawnGround = y!==null;
     p.y = y ?? -.46;
-    speed = blockTime = snapTime = 0;
+    speed = blockTime = snapTime = twist = 0;
+    knock.set(0,0,0);
     snaps.length = 0;
     lastBlock = '';
     updatePose(0,true);
@@ -1875,13 +1879,25 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
         }
       }
       if (!n) continue;
-      p.x += n[0]*(min+.13); p.z += n[1]*(min+.13);
-      const impact = Math.abs(speed);
-      const d = dot(f1,n), into = speed*d;
-      if (into<0) speed -= 1.75*into*d;
-      speed *= .82;
-      if (Math.abs(speed)<1.2) speed = 0;
-      sounds.thud(clamp(impact/22,.15,.75));
+      // Each player's game moves only its own vehicle, so both work out their half of the hit.
+      p.x += n[0]*(min*.6+.05); p.z += n[1]*(min*.6+.05);
+      const theirSpeed = Number.isFinite(other.speed)?other.speed:0;
+      // How fast the two are closing on each other along the line of the hit.
+      const closing = -((speed*f1[0]-theirSpeed*f2[0])*n[0]+(speed*f1[1]-theirSpeed*f2[1])*n[1]);
+      const now = performance.now();
+      if (closing<=.5 || now-(lastHit.get(other.id) ?? -1e9)<300) return true;
+      lastHit.set(other.id,now);
+      // Bikes are lighter: they get thrown further, and cars barely notice them.
+      const weight = def.bike?1:4, theirWeight = CAR_BY_URL.get(other.car)?.bike?1:4;
+      const push = Math.min(45,closing*1.5*theirWeight/(weight+theirWeight));
+      const along = dot(f1,n), sideways = dot(l1,n);
+      speed = clamp(speed+push*along,-16,stats.top);
+      knock.x += lateral.x*sideways*push*.8; knock.z += lateral.z*sideways*push*.8;
+      knock.clampLength(0,18);
+      // A hit towards the front or back corner also twists the vehicle round.
+      const where = -(delta[0]*f1[0]+delta[1]*f1[1])/halfLength;
+      twist = clamp(twist+clamp(where,-1,1)*sideways*push*.12,-2.5,2.5);
+      sounds.thud(clamp(closing/22,.2,.8));
       return true;
     }
     return false;
@@ -1909,6 +1925,11 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
     before.copy(p);
     p.addScaledVector(forward,speed*dt);
 
+    p.addScaledVector(knock,dt);
+    knock.multiplyScalar(Math.exp(-4*dt));
+    yaw += twist*dt;
+    twist *= Math.exp(-3.5*dt);
+    updateDirections();
     const hitPlayer = collidePlayers();
     if (blocked(dt)) {
       p.copy(before);
@@ -1947,7 +1968,8 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
     const c = cps[(race.next-1+cps.length)%cps.length];
     p.set(c.x,groundY(c.x,c.z,c.y+4)??c.y,c.z);
     yaw = Math.atan2(c.tx,c.tz);
-    speed = blockTime = snapTime = 0;
+    speed = blockTime = snapTime = twist = 0;
+    knock.set(0,0,0);
     snaps.length = 0;
     updatePose(0,true);
     prev.copy(p);
