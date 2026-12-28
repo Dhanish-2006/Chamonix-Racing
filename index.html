@@ -307,7 +307,7 @@ h1, h2, p { margin: 0 }
       <div>
         <div class="overline">Alpine racing series</div>
         <h1>Chamonix<br><span>Racing</span></h1>
-        <p>Eleven cars. One Alpine circuit. Find your line.</p>
+        <p>Thirteen cars, five bikes. One Alpine circuit. Find your line.</p>
       </div>
       <div class="badges"><span>CHAMONIX ALPS</span><span>SOLO + ONLINE</span></div>
     </section>
@@ -340,26 +340,26 @@ h1, h2, p { margin: 0 }
   </div>
 </main>
 
-<section id="garage" aria-label="Car garage" hidden>
+<section id="garage" aria-label="Garage" hidden>
   <div id="gv"></div>
   <div class="garage-brand">
     <svg class="logo" aria-hidden="true"><use href="#chamLogo"/></svg>
     <div class="overline">Chamonix / Garage</div>
   </div>
   <div id="gp">
-    <div class="overline" id="garageIndex">Car collection</div>
+    <div class="overline" id="garageIndex">Collection</div>
     <h2 id="gn">Garage</h2>
     <span class="free">AVAILABLE · FREE</span>
     <div id="gs"></div>
     <div id="gw" class="small" role="status"></div>
     <div class="garage-actions">
-      <button id="gsel" type="button" disabled>SELECT CAR</button>
-      <button id="gdrive" type="button" class="primary" disabled>DRIVE SELECTED CAR</button>
+      <button id="gsel" type="button" disabled>SELECT</button>
+      <button id="gdrive" type="button" class="primary" disabled>DRIVE</button>
       <button id="garageBack" type="button">BACK TO MENU</button>
     </div>
     <div class="small">Drag to orbit. Scroll to zoom.</div>
   </div>
-  <div id="gl" aria-label="Browse cars"></div>
+  <div id="gl" aria-label="Browse vehicles"></div>
 </section>
 
 <section id="lobby" aria-label="Multiplayer lobby" hidden>
@@ -436,7 +436,9 @@ window.__chamBooted = true;
 const $ = id => document.getElementById(id);
 const S = 0.005;
 const MAP_FILE = '/models/asphalt_injection_-_chamonixalps.glb';
-const SERVER = 'https://chamonix-racing.onrender.com';
+// Played on this PC or your Wi-Fi: use the server that sent this page. Otherwise: the online server.
+const SERVER = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
+  ? location.origin : 'https://chamonix-racing.onrender.com';
 const GRID = { pos: [4638,1455,32625], yaw: -1.9336 };
 
 const ROUTE = [
@@ -488,18 +490,31 @@ const ROUTE = [
 
 const CARS = [
   ['mercedes','Mercedes-AMG GT3 Red Bull',[9,8,9,9,9,6],'mercedes-amg_gt3_red_bull_racing.glb'],
-  ['veilside','Mazda RX-7 Veilside',[7,8,7,8,8,9],'1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb'],
   ['panspeed','Mazda RX-7 Panspeed',[8,8,8,8,8,8],'grid_autosport_mazda_rx-7_panspeed_fd3s.glb',4.5,null,'Model front direction has not been verified.'],
   ['audi','Audi R8 V10 Spyder',[9,9,8,8,8,6],'2013_audi_r8_v10_spyder.glb'],
-  ['bmw','BMW M4 Widebody',[8,8,8,8,8,8],'bmw_m4_widebody__www.vecarz.com.glb'],
-  ['rb22','Red Bull RB22 (F1)',[9,9,9,9,10,4],'2026_redbull_rb22.glb',5.4,-0.03246],
-  ['mistral','Bugatti W16 Mistral',[9,8,7,7,7,7],'bugatti_w16_mistral.glb',4.7,-0.00005],
+  ['bmw','BMW M4 Widebody',[8,8,8,8,8,8],'bmw_m4_widebody_modified.glb',4.8],
+  ['tz3','Alfa Romeo TZ3 Stradale Zagato',[9,9,8,9,9,7],'alfa_romeo_tz3_stradale_zagato_cosmaspec.glb',4.45],
   ['supra_mk4','Toyota Supra MK4',[8,8,7,8,7,9],'toyota_supra_mk4.glb',4.55,0.0094],
-  ['wraith','Rolls-Royce Wraith',[8,8,8,6,7,7],'rolls_royce_wraith.glb',5.3,0.00107,'Low-detail model without textures.'],
   ['aventador','Lamborghini Aventador SVJ Roadster',[9,9,8,8,8,7],'lamborghini_aventador_svj_roadster.glb',4.94,0.0493,'Large model: it may take longer to load.'],
-  ['porsche','Porsche 911 GT3 R (992)',[8,8,9,9,9,6],'2024_porsche_992_gt3_r.glb',4.6,0.0002]
+  ['porsche','Porsche 911 GT3 R (992)',[8,8,9,9,9,6],'2024_porsche_992_gt3_r.glb',4.6,0.0002],
+  ['viper','Dodge Viper GTS-R (1996)',[9,9,8,8,8,8],'1996_dodge_viper_gts_sr2.glb',4.49],
+  ['challenger','Dodge Challenger Concept',[8,8,7,7,7,9],'2006__dodge_challenger_concept.glb',5.02],
+  ['gr_supra','Toyota GR Supra A91-CF',[8,8,8,9,8,8],'2021_toyota_gr_supra_a91-cf_edition.glb',4.38],
+  ['fxxk','Ferrari FXX-K',[10,10,9,9,9,6],'ferrari_fxx-k.glb',4.9],
+  ['shelby','Ford Shelby Super Snake',[9,9,7,7,7,9],'ford_shelby_super_snake.glb',4.83]
 ].map(([key,name,stats,file,length=4.5,floor=null,note='']) =>
   ({key,name,stats,url:'/models/'+file,length,floor,note}));
+// Bikes drive with exactly the same physics as the cars. length is in metres,
+// yaw turns the model to face forward, exhaust is in the model file's own units.
+const BIKES = [
+  ['aprilia','Aprilia RSV4',[9,9,9,9,8,6],'aprilia_rsv4.glb',2.04,0,[.125,.455,-1.62]],
+  ['s1000rr','BMW S1000RR',[9,9,9,9,8,6],'bmw_s1000rr.glb',2.07,0,[-21.5,64,-78]],
+  ['2008_ducati','Ducati 1098R',[9,10,9,9,8,6],'2008_ducati_1098r.glb',2.07,-Math.PI/2,[-.969,.973,0]],
+  ['zx10r','Kawasaki ZX-10R',[9,9,8,9,8,6],'kawasaki_zx10r.glb',2.09,0,[-.215,-.16,-.88]],
+  ['ninja_h2','Kawasaki Ninja H2',[10,10,8,7,8,7],'kawashaki_ninja_h2.glb',2.09,Math.PI/2,[1.08,.64,-.2]]
+];
+CARS.push(...BIKES.map(([key,name,stats,file,length,yaw,exhaust]) =>
+  ({key,name,stats,url:'/models/'+file,length,floor:null,note:'',yaw,exhaust,bike:true})));
 const CAR_BY_URL = new Map(CARS.map(c => [c.url,c]));
 const STAT_NAMES = ['Top speed','Acceleration','Braking','Handling','Grip','Drifting'];
 
@@ -557,7 +572,7 @@ function syncLobby() {
   $('ready').textContent = net.ready?'NOT READY':'READY';
   $('hostStart').hidden = net.id !== net.host;
   $('hostStart').disabled = !allReady || net.phase !== 'lobby' || !net.socket?.connected;
-  setLobbyStatus(!selected?'Select a car to get ready.':
+  setLobbyStatus(!selected?'Select a vehicle to get ready.':
     allReady?'Everyone is ready. The host can start.':'Waiting for all racers to be ready.');
 }
 
@@ -628,7 +643,7 @@ function installSocketListeners(socket) {
   });
   socket.on('race:prepare',() => {
     if (!net.room || sceneLoading || currentRace) return;
-    if (!selected) { setLobbyStatus('Select a car before starting.'); return; }
+    if (!selected) { setLobbyStatus('Select a vehicle before starting.'); return; }
     clearCountdown();
     net.pendingStart = null;
     net.phase = 'loading';
@@ -697,7 +712,7 @@ async function connectRoom(mode) {
   setConnectionStatus('Connecting to the multiplayer server…');
   try {
     const {io} = await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
-    const socket = io(SERVER,{transports:['websocket','polling'],timeout:60000,autoConnect:false});
+    const socket = io(SERVER,{transports:['polling','websocket'],timeout:60000,autoConnect:false});
     net.socket = socket;
     installSocketListeners(socket);
     await new Promise((resolve,reject) => {
@@ -829,17 +844,22 @@ function normalizeCar(model,def) {
   const group = new T.Group(), pivot = new T.Group();
   group.add(pivot);
   pivot.add(model);
-  pivot.rotation.y = def.key==='mercedes' ? -Math.PI/2 : 0;
+  // The Ferrari and Shelby files face backwards, and the Mercedes file faces sideways.
+  pivot.rotation.y = def.yaw ?? (def.key==='fxxk' || def.key==='shelby' ? Math.PI : def.key==='mercedes' ? -Math.PI/2 : 0);
+  // The 1098R file is nose-up: tip it so both tyres touch the road.
+  if (def.key==='2008_ducati') pivot.rotation.x = -.043;
   const remove = [];
   model.traverse(object => {
     const mat = Array.isArray(object.material)?object.material[0]:object.material;
     if (/underlight/i.test(object.name+' '+(mat?.name || ''))) remove.push(object);
+    // The Viper file carries a huge backdrop and a flat shadow card that are not part of the car.
+    if (def.key==='viper' && /^(Material_004|Untitled)/.test(mat?.name || '')) remove.push(object);
   });
   for (const object of remove) object.removeFromParent();
   group.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(group);
   const length = box.getSize(new T.Vector3()).z;
-  if (!Number.isFinite(length) || length <= 0) throw new Error('This car model has no usable geometry.');
+  if (!Number.isFinite(length) || length <= 0) throw new Error('This model has no usable geometry.');
   const scale = def.length/length;
   pivot.scale.setScalar(scale);
   group.updateMatrixWorld(true);
@@ -857,6 +877,367 @@ function normalizeCar(model,def) {
   pivot.position.set(-center.x,-floor,-center.z);
   group.updateMatrixWorld(true);
   return group;
+}
+
+// Wheel hubs after normalizeCar, in metres: [front z, rear z, radius, rear radius if different].
+const WHEELS = {
+  viper:[1.378,-1.089,.328,.335], challenger:[1.523,-1.414,.36,.374], gr_supra:[1.209,-1.263,.33],
+  bmw:[1.471,-1.278,.334], fxxk:[1.201,-1.452,.348,.369], shelby:[1.47,-1.25,.353],
+  mercedes:[1.31,-1.24,.34], panspeed:[1.35,-1.17,.33], audi:[1.24,-1.47,.33],
+  tz3:[1.33,-1.287,.33,.359], supra_mk4:[1.30,-1.25,.35],
+  aventador:[1.24,-1.47,.35], porsche:[1.25,-1.17,.34],
+  aprilia:[.73,-.69,.33], s1000rr:[.73,-.70,.33], '2008_ducati':[.743,-.619,.287,.30], zx10r:[.73,-.70,.33], ninja_h2:[.73,-.70,.33]
+};
+
+// Cuts the wheels out of the body meshes and hangs them on pivots at the hubs.
+// Returns a function that rolls them. Call while the vehicle sits at the origin.
+function rigWheels(hold,def) {
+  const [front,rear,r,rearRadius=r] = WHEELS[def.key];
+  hold.updateMatrixWorld(true);
+  const hubs = [];
+  for (const [z,radius] of [[front,r],[rear,rearRadius]])
+    for (const side of def.bike?[0]:[-1,1]) hubs.push({z,side,r:radius});
+  const ids = new Map(), parent = [], info = [], meshes = [];
+  const find = i => { while (parent[i]!==i) i = parent[i] = parent[parent[i]]; return i; };
+  const v = new T.Vector3();
+  hold.traverse(mesh => {
+    if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.isInstancedMesh || Array.isArray(mesh.material)) return;
+    const pos = mesh.geometry.attributes.position, map = new Int32Array(pos.count);
+    for (let i=0;i<pos.count;i++) {
+      v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+      const key = (Math.round(v.x*1000)+8000)*4e8+(Math.round(v.y*1000)+8000)*2e4+Math.round(v.z*1000)+8000;
+      let id = ids.get(key);
+      if (id===undefined) {
+        id = parent.length;
+        ids.set(key,id);
+        parent.push(id);
+        const hub = hubs.findIndex(h => Math.hypot(v.y-h.r,v.z-h.z)<h.r*1.12 &&
+          (def.bike ? Math.abs(v.x)<.15 : v.x*h.side>.4));
+        info.push({hub,x:v.x,y:v.y,z:v.z,mat:mesh.material,
+          chain:/chain/i.test(mesh.name+' '+(mesh.material.name || ''))});
+      }
+      map[i] = id;
+    }
+    const index = mesh.geometry.index?.array ?? Uint32Array.from({length:pos.count},(_,i)=>i);
+    for (let i=0;i<index.length;i+=3) {
+      const a = find(map[index[i]]);
+      parent[find(map[index[i+1]])] = a;
+      parent[find(map[index[i+2]])] = a;
+    }
+    meshes.push({mesh,map,index});
+  });
+  // A connected part spins only if all of it lies inside one wheel and it is
+  // centred on the hub (tyre, rim, disc) or is a tiny piece out at the tyre (tread).
+  // Calipers and chain links stay still.
+  const parts = new Map();
+  info.forEach((n,i) => {
+    const root = find(i);
+    let c = parts.get(root);
+    if (!c) parts.set(root,c={hub:n.hub,y0:n.y,y1:n.y,z0:n.z,z1:n.z,mat:n.mat,chain:false});
+    c.chain ||= n.chain;
+    if (c.hub!==n.hub) c.hub = -1;
+    c.y0 = Math.min(c.y0,n.y); c.y1 = Math.max(c.y1,n.y);
+    c.z0 = Math.min(c.z0,n.z); c.z1 = Math.max(c.z1,n.z);
+  });
+  const size = c => Math.max(c.y1-c.y0,c.z1-c.z0);
+  const tyres = hubs.map(() => null), rings = new Map(), tiny = [];
+  for (const c of parts.values()) {
+    if (def.bike && c.chain) c.hub = -1;
+    if (c.hub<0) continue;
+    const h = hubs[c.hub];
+    const dy = (c.y0+c.y1)/2-h.r, dz = (c.z0+c.z1)/2-h.z, off = Math.hypot(dy,dz);
+    // Bikes are strict here: a part even slightly off the axle visibly shakes.
+    if (off>h.r*(def.bike?.12:.22) && (off<h.r*.75 || size(c)>h.r*.2)) { c.hub = -1; continue; }
+    if (off>=h.r*.75) {
+      // A small piece near the rim: note which twelfth of the circle it sits in.
+      const key = c.hub+':'+c.mat.uuid;
+      rings.set(key,(rings.get(key) || 0) | 1<<(Math.floor((Math.atan2(dy,dz)+Math.PI)/(Math.PI/6))%12));
+      tiny.push([c,key]);
+    } else if (!tyres[c.hub] || size(c)>size(tyres[c.hub])) tyres[c.hub] = c;
+  }
+  // Tread goes all the way round the wheel. Chain links only sit on one side, so they stay still.
+  if (def.bike) for (const [c,key] of tiny) {
+    const sectors = rings.get(key).toString(2).replace(/0/g,'').length;
+    if (c.mat!==tyres[c.hub]?.mat && sectors<9) c.hub = -1;
+  }
+  // Find each wheel's true centre and axle direction from the shape of its tyre.
+  // A model's wheel is often turned or tilted a little, and spinning it about X makes it wobble.
+  const pivots = hubs.map((h,index) => {
+    const tyre = tyres[index];
+    const centre = new T.Vector3(def.bike?0:h.side*.8,
+      tyre ? (tyre.y0+tyre.y1)/2 : h.r, tyre ? (tyre.z0+tyre.z1)/2 : h.z);
+    let axis = new T.Vector3(1,0,0);
+    if (def.bike && tyre) {
+      const found = axle(tyre);
+      if (found) { axis = found.axis; centre.x = found.x; }
+    }
+    const pivot = new T.Group();
+    pivot.position.copy(centre);
+    pivot.userData.axis = axis;
+    hold.add(pivot);
+    pivot.updateMatrixWorld(true);
+    return pivot;
+  });
+  // The axle is the direction in which the tyre is thinnest. Weighted by triangle area,
+  // so densely modelled spots do not tip it.
+  function axle(tyre) {
+    const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), tri = new T.Triangle(a,b,c);
+    const points = [], mean = new T.Vector3();
+    let total = 0, x0 = Infinity, x1 = -Infinity;
+    for (const {mesh,map,index} of meshes) {
+      const pos = mesh.geometry.attributes.position;
+      for (let i=0;i<index.length;i+=3) {
+        if (parts.get(find(map[index[i]]))!==tyre) continue;
+        [a,b,c].forEach((p,k) => {
+          p.fromBufferAttribute(pos,index[i+k]).applyMatrix4(mesh.matrixWorld);
+          x0 = Math.min(x0,p.x); x1 = Math.max(x1,p.x);
+        });
+        const area = tri.getArea();
+        if (!area) continue;
+        for (const p of [a,b,c]) {
+          points.push([p.clone(),area]);
+          mean.addScaledVector(p,area);
+          total += area;
+        }
+      }
+    }
+    if (!total) return null;
+    mean.divideScalar(total);
+    let xx=0, xy=0, xz=0, yy=0, yz=0, zz=0;
+    for (const [p,w] of points) {
+      const x = p.x-mean.x, y = p.y-mean.y, z = p.z-mean.z;
+      xx += w*x*x; xy += w*x*y; xz += w*x*z; yy += w*y*y; yz += w*y*z; zz += w*z*z;
+    }
+    // Power iteration on (trace - covariance) gives the thinnest direction.
+    const t = xx+yy+zz, m = new T.Matrix3().set(t-xx,-xy,-xz, -xy,t-yy,-yz, -xz,-yz,t-zz);
+    const axis = new T.Vector3(1,0,0);
+    for (let i=0;i<60;i++) axis.applyMatrix3(m).normalize();
+    // A bigger tilt than this means the part found is not a wheel.
+    return axis.x>.94 ? {axis,x:(x0+x1)/2} : null;
+  }
+  for (const {mesh,map,index} of meshes) {
+    const keep = [], cut = pivots.map(() => []);
+    for (let i=0;i<index.length;i+=3) {
+      const hub = parts.get(find(map[index[i]])).hub;
+      (hub<0?keep:cut[hub]).push(index[i],index[i+1],index[i+2]);
+    }
+    if (keep.length===index.length) continue;
+    const source = mesh.geometry;
+    const withIndex = list => {
+      const g = new T.BufferGeometry();
+      for (const [name,attribute] of Object.entries(source.attributes)) g.setAttribute(name,attribute);
+      g.setIndex(list);
+      return g;
+    };
+    cut.forEach((list,h) => {
+      if (!list.length) return;
+      const part = new T.Mesh(withIndex(list),mesh.material);
+      pivots[h].matrixWorld.clone().invert().multiply(mesh.matrixWorld)
+        .decompose(part.position,part.quaternion,part.scale);
+      part.castShadow = part.receiveShadow = true;
+      pivots[h].add(part);
+    });
+    mesh.geometry = withIndex(keep);
+  }
+  let angle = 0;
+  return (speed,dt) => {
+    // Capped so fast wheels do not appear to run backwards on screen.
+    angle = (angle+clamp(speed/r,-22,22)*dt)%(Math.PI*2);
+    for (const pivot of pivots) pivot.quaternion.setFromAxisAngle(pivot.userData.axis,angle);
+  };
+}
+
+const RIDER_URL = '/models/rider.glb';
+// Per bike, in metres: seat height, then the middle of the handlebar grip (sideways, height, forward).
+const SEATS = {
+  aprilia:[.73,.28,.875,.42], s1000rr:[.77,.29,.865,.39], '2008_ducati':[.77,.29,.845,.42],
+  zx10r:[.81,.27,.855,.42], ninja_h2:[.81,.31,.91,.38]
+};
+
+// Poses the rigged rider's bones: seated, feet on the pegs, hands closed round the grips.
+// The file's walk animation is deliberately not played.
+function seatRider(source,def) {
+  const [seat,gripX,gripY,gripZ] = SEATS[def.key];
+  const V = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
+  const bones = {}, skins = [];
+  source.updateMatrixWorld(true);
+  source.traverse(o => {
+    if (o.isBone) bones[o.name.replace(/^mixamorig:?/,'')] = o;
+    if (o.isSkinnedMesh) {
+      skins.push(o);
+      o.castShadow = o.receiveShadow = true;
+      o.frustumCulled = false;
+    }
+  });
+  // Start from the pose the mesh was bound in, not an animation frame.
+  const {skeleton} = skins[0], hips = bones.Hips;
+  skeleton.pose();
+  source.updateMatrixWorld(true);
+  hips.parent.matrixWorld.clone().invert()
+    .multiply(skeleton.boneInverses[skeleton.bones.indexOf(hips)].clone().invert())
+    .decompose(hips.position,hips.quaternion,hips.scale);
+  source.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(source,true);
+  const scale = 1.72/(box.max.y-box.min.y);
+  const rider = new T.Group();
+  rider.add(source);
+  rider.scale.setScalar(scale);
+  rider.updateMatrixWorld(true);
+
+  const at = bone => bone.getWorldPosition(V());
+  // Rotates a bone, and everything below it, by a rotation given in rider space.
+  const turn = (bone,q) => {
+    const parent = bone.parent.getWorldQuaternion(new T.Quaternion()).invert();
+    const world = bone.getWorldQuaternion(new T.Quaternion());
+    bone.quaternion.copy(parent.multiply(q.clone().multiply(world)));
+    bone.updateWorldMatrix(false,true);
+  };
+  const spin = (axis,angle) => new T.Quaternion().setFromAxisAngle(axis,angle);
+  const aim = (bone,child,direction) => turn(bone,new T.Quaternion()
+    .setFromUnitVectors(at(child).sub(at(bone)).normalize(),direction.clone().normalize()));
+  // Two-bone reach: puts "end" on the target, bending the middle joint towards "pole".
+  const reach = (top,middle,end,target,pole) => {
+    const root = at(top), l1 = root.distanceTo(at(middle)), l2 = at(middle).distanceTo(at(end));
+    const line = target.clone().sub(root), d = Math.min(line.length(),l1+l2-.001);
+    line.normalize();
+    const x = (l1*l1-l2*l2+d*d)/(2*d);
+    const bend = pole.clone().addScaledVector(line,-pole.dot(line)).normalize();
+    const joint = root.clone().addScaledVector(line,x).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-x*x)));
+    aim(top,middle,joint.sub(root));
+    aim(middle,end,target.clone().sub(at(middle)));
+  };
+
+  rider.position.add(V(0,seat+.11,-.28).sub(at(hips)));
+  rider.updateMatrixWorld(true);
+  const right = V(1,0,0);
+  for (const [name,angle] of [['Hips',.76],['Spine',.27],['Spine1',.19],['Spine2',.1]])
+    turn(bones[name],spin(right,angle));
+
+  const sides = [['Left',1],['Right',-1]];
+  const wrist = k => V(k*gripX,gripY+.055,gripZ-.075);
+  // Lean further forward until both hands can reach with the elbows slightly bent.
+  for (let i=0;i<16;i++) {
+    const short = sides.some(([n,k]) => {
+      const arm = at(bones[n+'Arm']), fore = at(bones[n+'ForeArm']);
+      return arm.distanceTo(wrist(k)) > (arm.distanceTo(fore)+fore.distanceTo(at(bones[n+'Hand'])))*.95;
+    });
+    if (!short) break;
+    turn(bones.Spine,spin(right,.03));
+  }
+  turn(bones.Neck,spin(right,-.65));
+  turn(bones.Head,spin(right,-.58));
+
+  for (const [n,k] of sides) {
+    const arm = bones[n+'Arm'], fore = bones[n+'ForeArm'], hand = bones[n+'Hand'];
+    reach(arm,fore,hand,wrist(k),V(k*.3,-1,0));
+
+    // Palm down on top of the bar: fingers forward, little finger towards the bar end.
+    const forward = V(0,-.3,1).normalize();
+    const along = V(k,0,-.45).addScaledVector(forward,-V(k,0,-.45).dot(forward)).normalize();
+    const back = V().crossVectors(forward,along).multiplyScalar(k);
+    if (back.y<0) back.negate();
+    const basis = (f,u) => {
+      u = u.clone().addScaledVector(f,-u.dot(f)).normalize();
+      return new T.Quaternion().setFromRotationMatrix(
+        new T.Matrix4().makeBasis(f,u,V().crossVectors(f,u)));
+    };
+    const correction = () => {
+      const f = at(bones[n+'HandMiddle1']).sub(at(hand)).normalize();
+      const a = at(bones[n+'HandPinky1']).sub(at(bones[n+'HandIndex1']));
+      const u = V().crossVectors(f,a).multiplyScalar(k).normalize();
+      return basis(forward,back).multiply(basis(f,u).invert());
+    };
+    // Share the wrist roll with the forearm so the sleeve does not pinch.
+    const q = correction(), axis = at(hand).sub(at(fore)).normalize();
+    const roll = axis.clone().multiplyScalar(V(q.x,q.y,q.z).dot(axis));
+    const twist = new T.Quaternion(roll.x,roll.y,roll.z,q.w).normalize();
+    turn(fore,new T.Quaternion().slerp(twist,.6));
+    turn(hand,correction());
+
+    const curl = V().crossVectors(forward,back.clone().negate()).normalize();
+    for (const finger of ['Index','Middle','Ring','Pinky'])
+      [.85,1.2,1.0].forEach((angle,i) => turn(bones[n+'Hand'+finger+(i+1)],spin(curl,angle)));
+    // Thumb wraps underneath from the inner side.
+    for (let i=1;i<=3;i++) {
+      const bone = bones[n+'HandThumb'+i], child = bones[n+'HandThumb'+(i+1)] || bone.children[0];
+      const direction = i===1 ? V(-k*.5,-.6,.6) : V(k*.1,-.8,.6);
+      if (child) aim(bone,child,direction);
+    }
+
+    const leg = bones[n+'UpLeg'], shin = bones[n+'Leg'], foot = bones[n+'Foot'];
+    reach(leg,shin,foot,V(k*.19,.47,-.22),V(k*.28,.2,1));
+    aim(foot,bones[n+'ToeBase'],V(0,-.3,1));
+  }
+  // Cornering: bend the upper body into the turn while the hands stay on the grips.
+  const spine = ['Spine','Spine1','Spine2'];
+  const posed = [...spine,'Head',...sides.flatMap(([n]) => [n+'Arm',n+'ForeArm',n+'Hand'])]
+    .map(name => [bones[name],bones[name].quaternion.clone()]);
+  const grips = sides.map(([n,k]) => ({n,k,
+    position:at(bones[n+'Hand']),
+    rotation:bones[n+'Hand'].getWorldQuaternion(new T.Quaternion())}));
+  let bent = 0;
+  rider.userData.bend = angle => {
+    if (Math.abs(angle-bent)<.01) return;
+    bent = angle;
+    // Work in the rider's own space, whatever the bike is doing on the road.
+    const parent = rider.parent;
+    rider.parent = null;
+    for (const [bone,rest] of posed) bone.quaternion.copy(rest);
+    rider.updateMatrixWorld(true);
+    const forwardAxis = V(0,0,1);
+    for (const name of spine) turn(bones[name],spin(forwardAxis,angle/3));
+    turn(bones.Head,spin(forwardAxis,-angle*.6));
+    for (const {n,k,position,rotation} of grips) {
+      const hand = bones[n+'Hand'];
+      reach(bones[n+'Arm'],bones[n+'ForeArm'],hand,position,V(k*.3,-1,0));
+      hand.quaternion.copy(hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(rotation));
+    }
+    rider.parent = parent;
+    rider.updateMatrixWorld(true);
+  };
+  skeleton.update();
+  // Cockpit view: draw only the arms and hands, so the head and body do not block the camera.
+  const views = skins.map(skin => {
+    const {geometry} = skin, {skinIndex,skinWeight} = geometry.attributes;
+    const isArm = v => {
+      let bone = 0, most = -1;
+      for (let j=0;j<4;j++) if (skinWeight.getComponent(v,j)>most) {
+        most = skinWeight.getComponent(v,j);
+        bone = skinIndex.getComponent(v,j);
+      }
+      return /(ForeArm|Hand)/.test(skin.skeleton.bones[bone].name);
+    };
+    const all = geometry.index, arms = [];
+    const count = all ? all.count : geometry.attributes.position.count;
+    for (let i=0;i<count;i+=3) {
+      const triangle = [0,1,2].map(j => all ? all.getX(i+j) : i+j);
+      if (triangle.every(isArm)) arms.push(...triangle);
+    }
+    const armsOnly = new T.BufferGeometry();
+    for (const [name,attribute] of Object.entries(geometry.attributes)) armsOnly.setAttribute(name,attribute);
+    armsOnly.setIndex(arms);
+    return {skin,full:geometry,armsOnly};
+  });
+  rider.userData.firstPerson = on => {
+    for (const view of views) view.skin.geometry = on ? view.armsOnly : view.full;
+  };
+  return rider;
+}
+
+// Lean for a corner: positive is towards the right. yawChange is this frame's change of heading.
+function cornerLean(lean,yawChange,speed,dt) {
+  if (!dt) return lean;
+  const rate = Math.abs(yawChange)<.5 ? yawChange/dt : 0;
+  const target = clamp(-Math.atan(rate*speed/9.81)*.5,-.42,.42);
+  return lean+(target-lean)*Math.min(1,dt*6);
+}
+
+// Puts everything on a bike into one group, so it can roll about the line where the tyres touch the road.
+function leanBody(hold) {
+  const body = new T.Group();
+  body.add(...hold.children);
+  hold.add(body);
+  return body;
 }
 
 function openGarage() {
@@ -915,7 +1296,7 @@ function openGarage() {
   }
   renderer.domElement.addEventListener('wheel',e => {
     e.preventDefault();
-    dist = clamp(dist+e.deltaY*.005,5,14);
+    dist = clamp(dist+e.deltaY*.005,current?.bike?3:5,14);
   },{signal,passive:false});
 
   function refresh() {
@@ -925,17 +1306,20 @@ function openGarage() {
       button.setAttribute('aria-pressed',String(CARS[i]===current));
     });
     $('gsel').disabled = !loaded;
-    $('gsel').textContent = current && current===selected?'SELECTED ✓':'SELECT CAR';
+    $('gsel').textContent = current && current===selected?'SELECTED ✓':current?.bike?'SELECT BIKE':'SELECT CAR';
     $('gdrive').disabled = !selected || Boolean(net.room);
-    $('gdrive').textContent = net.room?'USE ONLINE LOBBY':'DRIVE SELECTED CAR';
+    $('gdrive').textContent = net.room?'USE ONLINE LOBBY':selected?.bike?'RIDE SELECTED BIKE':'DRIVE SELECTED CAR';
     syncLobby();
   }
 
   async function show(def) {
     const token = ++seq;
+    if (!current || Boolean(current.bike)!==Boolean(def.bike)) dist = def.bike ? 4.8 : 8.6;
     current = def;
     loaded = false;
-    $('garageIndex').textContent = 'Car '+String(CARS.indexOf(def)+1).padStart(2,'0')+' / '+CARS.length;
+    const group = CARS.filter(c => Boolean(c.bike)===Boolean(def.bike));
+    $('garageIndex').textContent = (def.bike?'Bike ':'Car ')+
+      String(group.indexOf(def)+1).padStart(2,'0')+' / '+group.length;
     $('gn').textContent = def.name;
     $('gs').replaceChildren();
     STAT_NAMES.forEach((name,i) => {
@@ -950,7 +1334,7 @@ function openGarage() {
       $('gs').append(bar);
     });
     if (preview) { preview.removeFromParent(); disposeObject(preview); preview = null; }
-    $('gw').textContent = 'Loading car model…';
+    $('gw').textContent = 'Loading model…';
     refresh();
     let model = null;
     try {
@@ -975,7 +1359,7 @@ function openGarage() {
   for (const def of CARS) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = def.name;
+    b.textContent = (def.bike?'🏍 ':'')+def.name;
     b.onclick = () => show(def);
     list.append(b);
   }
@@ -1009,7 +1393,7 @@ function openGarage() {
     const dt = Math.min(clock.getDelta(),.05);
     if (pointer===null && !matchMedia('(prefers-reduced-motion: reduce)').matches) az += dt*.22;
     camera.position.set(Math.sin(az)*Math.cos(el)*dist,.68+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);
-    camera.lookAt(0,.7,0);
+    camera.lookAt(0,current?.bike?.55:.7,0);
     renderer.render(scene,camera);
   });
   show(selected || CARS[0]);
@@ -1127,7 +1511,12 @@ async function startSelectedRace(online) {
     $('loadText').textContent = 'Loading '+def.name+'…';
     const model = await loadModel(def.url);
     if (!$('loadBack').hidden) { disposeObject(map.scene); disposeObject(model.scene); return; }
-    currentRace = buildRace(map.scene,model.scene,def,laps,online);
+    let riderModel = null;
+    if (def.bike) {
+      $('loadText').textContent = 'Loading rider…';
+      riderModel = (await loadModel(RIDER_URL)).scene;
+    }
+    currentRace = buildRace(map.scene,model.scene,def,laps,online,riderModel);
     if (online) {
       if (net.pendingStart !== null) {
         net.pendingStart = null;
@@ -1172,7 +1561,7 @@ function buildCheckpoints() {
   return out;
 }
 
-function buildRace(map,model,def,totalLaps,online) {
+function buildRace(map,model,def,totalLaps,online,riderModel) {
   const scene = new T.Scene();
   scene.background = new T.Color(0x9ec3e6);
   scene.fog = new T.Fog(0x9ec3e6,400,6000);
@@ -1231,10 +1620,11 @@ function buildRace(map,model,def,totalLaps,online) {
   const carBox = new T.Box3().setFromObject(hold);
   const halfLength = def.length/2;
   const wheelbase = def.length*.4;
-  const halfWidth = 1;
+  const halfWidth = def.bike ? .4 : 1;
+  const bodyHalfWidth = def.bike ? .45 : 1.16;
   const stats = {
-    top:60+def.stats[0]*2, acc:12+def.stats[1]*.8,
-    brake:30+def.stats[2], steer:1.6*def.stats[3]/8
+    top:220/3.6, acc:12+def.stats[1]*.8,
+    brake:30+def.stats[2], steer:2.4*def.stats[3]/8
   };
   const cockpit = new T.Vector3(0,carBox.max.y*.76,-.15);
   const steeringBox = new T.Box3();
@@ -1246,6 +1636,18 @@ function buildRace(map,model,def,totalLaps,online) {
   if (!steeringBox.isEmpty()) steeringBox.getCenter(cockpit).add(new T.Vector3(0,.2,-.5));
 
   const flames = createFlames(hold,model,def,carBox);
+  const spinWheels = rigWheels(hold,def);
+  const rider = riderModel ? seatRider(riderModel,def) : null;
+  if (rider) hold.add(rider);
+  const body = def.bike ? leanBody(hold) : hold;
+  let lean = 0, lastYaw = null;
+  function leanIntoCorner(dt) {
+    if (!def.bike) return;
+    lean = cornerLean(lean,lastYaw===null?0:Math.atan2(Math.sin(yaw-lastYaw),Math.cos(yaw-lastYaw)),speed,dt);
+    lastYaw = yaw;
+    body.rotation.z = lean;
+    rider?.userData.bend(lean*.45);
+  }
   const sounds = createSounds();
   const gears = [0,16,28,40,52,64,80];
   let oldGear = 1, gear = 1, rpm = 900, flameBurst = 0;
@@ -1342,23 +1744,30 @@ function buildRace(map,model,def,totalLaps,online) {
     snapped = false;
   }
 
-  function updatePose(dt,snap=false) {
-    updateDirections();
+  // Road height and slope under a vehicle. Used for your own and other players' vehicles,
+  // so both sit on the road the same way. Returns the height and fills "orientation".
+  function roadPose(at,ahead,side,base,width) {
     let sum = 0;
-    [[wheelbase,0],[-wheelbase,0],[0,halfWidth],[0,-halfWidth]].forEach(([a,b],i) => {
-      const x = p.x+forward.x*a+lateral.x*b, z = p.z+forward.z*a+lateral.z*b;
-      const y = groundY(x,z,p.y+1.5) ?? p.y;
+    [[base,0],[-base,0],[0,width],[0,-width]].forEach(([a,b],i) => {
+      const x = at.x+ahead.x*a+side.x*b, z = at.z+ahead.z*a+side.z*b;
+      const y = groundY(x,z,at.y+1.5) ?? at.y;
       points[i].set(x,y,z);
       sum += y;
     });
-    const center = groundY(p.x,p.z,p.y+1.5);
-    if (center!==null) p.y = Math.max(sum/4,center)+.03;
+    const center = groundY(at.x,at.z,at.y+1.5);
     normal.crossVectors(t0.copy(points[0]).sub(points[1]),t1.copy(points[2]).sub(points[3])).normalize();
     if (normal.y<0) normal.negate();
     if (!normal.lengthSq()) normal.set(0,1,0);
-    zAxis.copy(forward).addScaledVector(normal,-forward.dot(normal)).normalize();
+    zAxis.copy(ahead).addScaledVector(normal,-ahead.dot(normal)).normalize();
     xAxis.crossVectors(normal,zAxis).normalize();
     orientation.setFromRotationMatrix(matrix.makeBasis(xAxis,normal,zAxis));
+    return center===null ? null : Math.max(sum/4,center)+.03;
+  }
+
+  function updatePose(dt,snap=false) {
+    updateDirections();
+    const y = roadPose(p,forward,lateral,wheelbase,halfWidth);
+    if (y!==null) p.y = y;
     hold.position.copy(p);
     if (snap) hold.quaternion.copy(orientation);
     else hold.quaternion.slerp(orientation,Math.min(1,dt*30));
@@ -1434,9 +1843,10 @@ function buildRace(map,model,def,totalLaps,online) {
       const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
       let min = Infinity, n = null;
       for (const axis of [f1,l1,f2,l2]) {
-        const r1 = halfLength*Math.abs(dot(f1,axis))+1.16*Math.abs(dot(l1,axis));
-        const r2 = (CAR_BY_URL.get(other.car)?.length ?? 4.9)/2*Math.abs(dot(f2,axis))+
-          1.16*Math.abs(dot(l2,axis));
+        const r1 = halfLength*Math.abs(dot(f1,axis))+bodyHalfWidth*Math.abs(dot(l1,axis));
+        const otherDef = CAR_BY_URL.get(other.car);
+        const r2 = (otherDef?.length ?? 4.9)/2*Math.abs(dot(f2,axis))+
+          (otherDef?.bike ? .45 : 1.16)*Math.abs(dot(l2,axis));
         const signed = dot(delta,axis), overlap = r1+r2-Math.abs(signed);
         if (overlap<=0) { n = null; break; }
         if (overlap<min) {
@@ -1463,15 +1873,18 @@ function buildRace(map,model,def,totalLaps,online) {
     const brake = keys.has('KeyS') || input.brake;
     const th = Number(gas)-Number(brake);
     const steer = clamp(Number(keys.has('KeyA'))-Number(keys.has('KeyD'))+input.steer,-1,1);
-    if (th>0) speed += stats.acc*dt*(1-Math.max(0,speed)/stats.top);
-    else if (th<0) speed -= (speed>0?stats.brake:8)*dt;
-    speed -= speed*.15*dt;
+    // On the throttle the pull fades towards the top speed but never below 2 m/s², so 220 is reached.
+    if (th>0) speed += Math.max(2,stats.acc*(1-(Math.max(0,speed)/stats.top)**2))*dt;
+    else {
+      if (th<0) speed -= (speed>0?stats.brake:8)*dt;
+      speed -= speed*.15*dt;
+    }
     const slope = (points[0].y-points[1].y)/Math.max(.5,wheelbase*2);
     speed -= 9.81*slope*.7*dt;
     if (!th) speed -= Math.sign(speed)*Math.min(Math.abs(speed),(3+Math.abs(speed)*.05)*dt);
     if (!th && Math.abs(speed)<.2) speed = 0;
-    speed = Math.max(-16,speed);
-    yaw += steer*(stats.steer/(1+Math.abs(speed)*.045))*dt*Math.sign(speed);
+    speed = clamp(speed,-16,stats.top);
+    yaw += steer*(stats.steer/(1+Math.abs(speed)*.033))*dt*Math.sign(speed);
     updateDirections();
     before.copy(p);
     p.addScaledVector(forward,speed*dt);
@@ -1685,15 +2098,17 @@ function buildRace(map,model,def,totalLaps,online) {
   function updateCamera(dt) {
     updateDirections();
     if (camMode>=2) {
-      const v = camMode===2 ? cameraPoint.set(0,1.3,1) : cameraPoint.copy(cockpit);
+      const v = camMode===2 ? cameraPoint.set(0,def.bike?1.25:1.3,def.bike?.95:1) :
+        def.bike ? cameraPoint.set(0,1.45,-.12) : cameraPoint.copy(cockpit);
       hold.updateMatrixWorld(true);
-      cameraTarget.set(v.x,v.y-.5,20);
-      camera.position.copy(hold.localToWorld(v));
-      camera.lookAt(hold.localToWorld(cameraTarget));
+      // On a bike the cockpit camera looks down far enough to show the hands on the grips.
+      cameraTarget.set(v.x,v.y-(def.bike && camMode===3 ? 7.5 : .5),20);
+      camera.position.copy(body.localToWorld(v));
+      camera.lookAt(body.localToWorld(cameraTarget));
       camera.near = .08;
     } else {
-      const d = (camMode===0?4.6:5.8)+Math.max(0,speed)*.008;
-      const height = camMode===0?1.7:2.1;
+      const d = (camMode===0?4.6:5.8)*(def.bike?.65:1)+Math.max(0,speed)*.008;
+      const height = (camMode===0?1.7:2.1)*(def.bike?.9:1);
       cameraPoint.copy(forward).multiplyScalar(-d);
       cameraPoint.y = height;
       if (!snapped) cameraOffset.copy(cameraPoint);
@@ -1705,11 +2120,13 @@ function buildRace(map,model,def,totalLaps,online) {
       camera.near = .3;
     }
     snapped = true;
+    rider?.userData.firstPerson(camMode===3);
     const fov = camMode===3?78:65+Math.min(6,Math.max(0,speed)*.08);
     camera.fov += (fov-camera.fov)*Math.min(1,dt*3);
     camera.updateProjectionMatrix();
   }
 
+  const remoteTarget = new T.Vector3(), remoteAhead = new T.Vector3(), remoteSide = new T.Vector3();
   function updateRemoteCars(dt) {
     for (const [id,data] of net.cars) {
       const carDef = CAR_BY_URL.get(String(data.car || '').trim().toLowerCase());
@@ -1724,25 +2141,40 @@ function buildRace(map,model,def,totalLaps,online) {
           if (remoteCars.get(id)!==requested) { disposeObject(gltf.scene); return; }
           const o = normalizeCar(gltf.scene,carDef);
           o.visible = false;
+          requested.spin = rigWheels(o,carDef);
+          requested.body = carDef.bike ? leanBody(o) : null;
+          requested.lean = 0;
+          if (carDef.bike) loadModel(RIDER_URL).then(r => {
+            if (remoteCars.get(id)===requested) requested.body.add(requested.rider = seatRider(r.scene,carDef));
+            else disposeObject(r.scene);
+          }).catch(error => console.warn('Remote rider could not load:',error));
           requested.object = o;
           scene.add(o);
         }).catch(error => console.warn('Remote car could not load:',error));
       }
       if (!entry.object || ![data.x,data.y,data.z].every(Number.isFinite)) continue;
       const o = entry.object;
-      t0.set(data.x,data.y,data.z);
+      remoteTarget.set(data.x,data.y,data.z);
       const targetYaw = Number.isFinite(data.yaw)?data.yaw:0;
-      if (!entry.positioned || o.position.distanceToSquared(t0)>400) {
-        o.position.copy(t0);
-        o.rotation.y = targetYaw;
-        entry.positioned = true;
-      } else {
-        const blend = 1-Math.exp(-15*dt);
-        o.position.lerp(t0,blend);
-        const delta = targetYaw-o.rotation.y;
-        o.rotation.y += Math.atan2(Math.sin(delta),Math.cos(delta))*blend;
+      const snap = !entry.positioned || o.position.distanceToSquared(remoteTarget)>400;
+      const blend = snap ? 1 : 1-Math.exp(-15*dt);
+      o.position.lerp(remoteTarget,blend);
+      const delta = targetYaw-(entry.yaw ?? targetYaw);
+      const oldYaw = entry.yaw ?? targetYaw;
+      entry.yaw = snap ? targetYaw : entry.yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*blend;
+      entry.positioned = true;
+      // Tilt to the road under this vehicle, exactly as for your own.
+      remoteAhead.set(Math.sin(entry.yaw),0,Math.cos(entry.yaw));
+      remoteSide.set(Math.cos(entry.yaw),0,-Math.sin(entry.yaw));
+      roadPose(o.position,remoteAhead,remoteSide,carDef.length*.4,carDef.bike?.4:1);
+      o.quaternion.copy(orientation);
+      if (entry.body) {
+        entry.lean = cornerLean(entry.lean,snap?0:entry.yaw-oldYaw,Number(data.speed)||0,dt);
+        entry.body.rotation.z = entry.lean;
+        entry.rider?.userData.bend(entry.lean*.45);
       }
       o.visible = true;
+      entry.spin(Number(data.speed)||0,dt);
     }
     for (const [id,entry] of remoteCars) {
       if (net.cars.has(id)) continue;
@@ -1830,6 +2262,8 @@ function buildRace(map,model,def,totalLaps,online) {
     const dt = Math.min(clock.getDelta(),.05);
     if (race.state==='halted') return;
     step(dt);
+    spinWheels(speed,dt);
+    leanIntoCorner(dt);
     updateRace(dt);
     updateCamera(dt);
     if (online) {
@@ -1930,6 +2364,11 @@ function createFlames(hold,model,def,bounds) {
     }
   });
   const positions = samples.filter(s=>s.n).map(s=>[s.x/s.n,s.y/s.n,s.z]);
+  if (def.exhaust) {
+    // Bikes: one flame at the silencer.
+    positions.length = 0;
+    positions.push(model.localToWorld(new T.Vector3(...def.exhaust)).toArray());
+  }
   if (!positions.length) {
     const hx = (bounds.max.x-bounds.min.x)/2;
     for (const k of def.key==='bmw'?[.38,.62]:[.45]) {
@@ -1940,10 +2379,11 @@ function createFlames(hold,model,def,bounds) {
     blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
   const hot = new T.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,
     blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+  const size = def.bike ? .6 : 1;
   return positions.map(([x,y,z]) => {
     const group = new T.Group();
-    const outer = new T.Mesh(new T.ConeGeometry(.08,1,10,1,true),orange);
-    const inner = new T.Mesh(new T.ConeGeometry(.045,.7,10,1,true),hot);
+    const outer = new T.Mesh(new T.ConeGeometry(.08*size,1,10,1,true),orange);
+    const inner = new T.Mesh(new T.ConeGeometry(.045*size,.7,10,1,true),hot);
     outer.rotation.x = inner.rotation.x = -Math.PI/2;
     outer.position.z = -.5; inner.position.z = -.35;
     group.add(outer,inner);

@@ -1,0 +1,15 @@
+Bike model credits (from the licence data inside each GLB file)
+
+Aprilia RSV4 - OUTPISTON - CC BY-NC-SA 4.0
+https://sketchfab.com/3d-models/aprilia-rsv4-6b78af5d8740467f8f412209607280ed
+BMW S1000RR - OUTPISTON - CC BY-NC-SA 4.0
+https://sketchfab.com/3d-models/bmw-s1000rr-eb73c4bdb3814e229c16cf791ae53818
+Ducati V4 - Moto-Tron Racing - CC BY 4.0
+https://sketchfab.com/3d-models/ducati-v4-a493c2e15d2f4fa18f8f2945d83daf13
+Kawasaki ZX-10R - FREEZLER - CC BY 4.0
+https://sketchfab.com/3d-models/kawasaki-zx10r-cdf6ae10048544d9b069f89fe5be245d
+Kawasaki Ninja H2 - Jonrss - CC BY 4.0
+https://sketchfab.com/3d-models/kawashaki-ninja-h2-73eebe213a3043d1a1eb277c8ce05b5f
+
+Licences: https://creativecommons.org/licenses/by/4.0/
+          https://creativecommons.org/licenses/by-nc-sa/4.0/
