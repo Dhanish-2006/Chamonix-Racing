@@ -456,20 +456,9 @@ window.__chamBooted = true;
 const $ = id => document.getElementById(id);
 const S = 0.005;
 const MAP_FILE = './models/asphalt_injection_-_chamonixalps.glb';
-const ONLINE_SERVER = 'https://chamonix-racing.onrender.com';
-const IS_LOCAL = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
-
-// Played on this PC or your Wi-Fi: use the server that sent this page, but only
-// if it really runs Socket.IO. Otherwise use the online server.
-async function findServer() {
-  if (IS_LOCAL) {
-    try {
-      const reply = await fetch('/socket.io/?EIO=4&transport=polling',{signal:AbortSignal.timeout(3000)});
-      if (reply.ok && (await reply.text()).startsWith('0{')) return location.origin;
-    } catch {}
-  }
-  return ONLINE_SERVER;
-}
+// Played on this PC or your Wi-Fi: use the server that sent this page. Otherwise: the online server.
+const SERVER = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
+  ? location.origin : 'https://chamonix-racing.onrender.com';
 const GRID = { pos: [4638,1455,32625], yaw: -1.9336 };
 
 const ROUTE = [
@@ -743,7 +732,7 @@ async function connectRoom(mode) {
   setConnectionStatus('Connecting to the multiplayer server…');
   try {
     const {io} = await import('https://cdn.socket.io/4.8.1/socket.io.esm.min.js');
-    const socket = io(await findServer(),{transports:['polling','websocket'],timeout:60000,autoConnect:false});
+    const socket = io(SERVER,{transports:['polling','websocket'],timeout:60000,autoConnect:false});
     net.socket = socket;
     installSocketListeners(socket);
     await new Promise((resolve,reject) => {
@@ -776,9 +765,7 @@ async function connectRoom(mode) {
     socket.emit('room:sync');
   } catch (error) {
     leaveRoom();
-    setConnectionStatus(/poll error|websocket error|timeout|timed out/i.test(error.message)
-      ? 'Cannot reach the multiplayer server. Wait a minute, then try again.'
-      : error.message || 'Could not connect. Try again.');
+    setConnectionStatus(error.message || 'Could not connect. Try again.');
   } finally {
     net.joining = false;
     $('hostRoom').disabled = $('joinRoom').disabled = Boolean(net.room);
@@ -910,6 +897,65 @@ function normalizeCar(model,def) {
   pivot.position.set(-center.x,-floor,-center.z);
   group.updateMatrixWorld(true);
   return group;
+}
+
+// The vehicle's real outline seen from above, as [sideways, forward] points in metres.
+// Only body height counts, so mirrors and flat shadow cards do not make it bigger.
+// Call while the vehicle sits at the origin.
+function footprint(root,bike) {
+  const cells = new Map(), v = new T.Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse(mesh => {
+    if (!mesh.isMesh) return;
+    const position = mesh.geometry.attributes.position;
+    for (let i=0;i<position.count;i++) {
+      v.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+      if (v.y<.12 || v.y>(bike?1.6:.75)) continue;
+      const x = Math.round(v.x*50), z = Math.round(v.z*50);
+      cells.set(x+','+z,[x/50,z/50]);
+    }
+  });
+  // Convex hull (monotone chain).
+  const points = [...cells.values()].sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+  const cross = (o,a,b) => (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const half = list => {
+    const out = [];
+    for (const p of list) {
+      while (out.length>1 && cross(out[out.length-2],out[out.length-1],p)<=0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(points),...half([...points].reverse())];
+}
+
+// Do two outlines touch? Returns null if they are more than "margin" apart. Otherwise
+// the overlap depth and the direction that pushes the first one away from the second.
+function contact(hullA,ax,az,yawA,hullB,bx,bz,yawB,margin) {
+  const place = (hull,x,z,yaw) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return hull.map(([side,ahead]) => [x+side*c+ahead*s,z-side*s+ahead*c]);
+  };
+  const a = place(hullA,ax,az,yawA), b = place(hullB,bx,bz,yawB);
+  let depth = Infinity, nx = 0, nz = 0;
+  for (const shape of [a,b]) for (let i=0;i<shape.length;i++) {
+    const p = shape[i], q = shape[(i+1)%shape.length];
+    const length = Math.hypot(q[0]-p[0],q[1]-p[1]);
+    if (!length) continue;
+    const x = (q[1]-p[1])/length, z = (p[0]-q[0])/length;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const [px,pz] of a) { const d = px*x+pz*z; a0 = Math.min(a0,d); a1 = Math.max(a1,d); }
+    for (const [px,pz] of b) { const d = px*x+pz*z; b0 = Math.min(b0,d); b1 = Math.max(b1,d); }
+    const forwards = b1-a0, backwards = a1-b0, overlap = Math.min(forwards,backwards);
+    if (overlap < -margin) return null;
+    if (overlap<depth) {
+      depth = overlap;
+      const sign = forwards<backwards ? 1 : -1;
+      nx = x*sign; nz = z*sign;
+    }
+  }
+  return Number.isFinite(depth) ? {depth,nx,nz} : null;
 }
 
 // Wheel hubs after normalizeCar, in metres: [front z, rear z, radius, rear radius if different].
@@ -1654,7 +1700,6 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
   const halfLength = def.length/2;
   const wheelbase = def.length*.4;
   const halfWidth = def.bike ? .4 : 1;
-  const bodyHalfWidth = def.bike ? .45 : 1.16;
   const stats = {
     top:220/3.6, acc:12+def.stats[1]*.8,
     brake:30+def.stats[2], steer:2.4*def.stats[3]/8
@@ -1668,6 +1713,7 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
   });
   if (!steeringBox.isEmpty()) steeringBox.getCenter(cockpit).add(new T.Vector3(0,.2,-.5));
 
+  const hull = footprint(hold,def.bike);
   const flames = createFlames(hold,model,def,carBox);
   const spinWheels = rigWheels(hold,def);
   const rider = riderModel ? seatRider(riderModel,def) : null;
@@ -1868,40 +1914,32 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
   }
 
   function collidePlayers() {
-    if (!online || nearFinish(p.x,p.z)) return false;
-    for (const other of net.cars.values()) {
-      if (!Number.isFinite(other.x) || !Number.isFinite(other.z)) continue;
-      if (nearFinish(other.x,other.z)) continue;
-      if (Number.isFinite(other.y) && Math.abs(other.y-p.y)>2.2) continue;
-      const oy = Number.isFinite(other.yaw)?other.yaw:0;
+    if (!online) return false;
+    for (const [id,entry] of remoteCars) {
+      // Test against the rival exactly where it is drawn on this screen.
+      const data = net.cars.get(id);
+      if (!entry.object?.visible || !data) continue;
+      const at = entry.object.position;
+      // Only a rival who has finished and parked can be driven through.
+      if (data.lap>=totalLaps && data.checkpoint===0 && !data.speed && nearFinish(at.x,at.z)) continue;
+      if (Math.abs(at.y-p.y)>2.2 || Math.hypot(p.x-at.x,p.z-at.z)>8) continue;
+      // The small margin lets the player who is hit feel it after the other one has bounced off.
+      const hit = contact(hull,p.x,p.z,yaw,entry.hull,at.x,at.z,entry.yaw,.1);
+      if (!hit) continue;
+      const n = [hit.nx,hit.nz];
       const f1 = [forward.x,forward.z], l1 = [lateral.x,lateral.z];
-      const f2 = [Math.sin(oy),Math.cos(oy)], l2 = [Math.cos(oy),-Math.sin(oy)];
-      const delta = [p.x-other.x,p.z-other.z];
+      const delta = [p.x-at.x,p.z-at.z];
       const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
-      let min = Infinity, n = null;
-      for (const axis of [f1,l1,f2,l2]) {
-        const r1 = halfLength*Math.abs(dot(f1,axis))+bodyHalfWidth*Math.abs(dot(l1,axis));
-        const otherDef = CAR_BY_URL.get(other.car);
-        const r2 = (otherDef?.length ?? 4.9)/2*Math.abs(dot(f2,axis))+
-          (otherDef?.bike ? .45 : 1.16)*Math.abs(dot(l2,axis));
-        const signed = dot(delta,axis), overlap = r1+r2-Math.abs(signed);
-        if (overlap<=0) { n = null; break; }
-        if (overlap<min) {
-          min = overlap;
-          n = signed>=0?axis:[-axis[0],-axis[1]];
-        }
-      }
-      if (!n) continue;
       // Each player's game moves only its own vehicle, so both work out their half of the hit.
-      p.x += n[0]*(min*.6+.05); p.z += n[1]*(min*.6+.05);
-      const theirSpeed = Number.isFinite(other.speed)?other.speed:0;
+      const apart = Math.max(0,hit.depth)*.6;
+      p.x += n[0]*apart; p.z += n[1]*apart;
       // How fast the two are closing on each other along the line of the hit.
-      const closing = -((speed*f1[0]-theirSpeed*f2[0])*n[0]+(speed*f1[1]-theirSpeed*f2[1])*n[1]);
+      const closing = -((speed*f1[0]-entry.vx)*n[0]+(speed*f1[1]-entry.vz)*n[1]);
       const now = performance.now();
-      if (closing<=.5 || now-(lastHit.get(other.id) ?? -1e9)<300) return true;
-      lastHit.set(other.id,now);
+      if (closing<=.5 || now-(lastHit.get(id) ?? -1e9)<300) return hit.depth>0;
+      lastHit.set(id,now);
       // Bikes are lighter: they get thrown further, and cars barely notice them.
-      const weight = def.bike?1:4, theirWeight = CAR_BY_URL.get(other.car)?.bike?1:4;
+      const weight = def.bike?1:4, theirWeight = entry.def.bike?1:4;
       const push = Math.min(45,closing*1.5*theirWeight/(weight+theirWeight));
       const along = dot(f1,n), sideways = dot(l1,n);
       speed = clamp(speed+push*along,-16,stats.top);
@@ -2189,13 +2227,14 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
       let entry = remoteCars.get(id);
       if (!entry || entry.def!==carDef) {
         if (entry?.object) { entry.object.removeFromParent(); disposeObject(entry.object); }
-        entry = {def:carDef,object:null,positioned:false};
+        entry = {def:carDef,object:null,positioned:false,vx:0,vz:0};
         remoteCars.set(id,entry);
         const requested = entry;
         loadModel(carDef.url).then(gltf => {
           if (remoteCars.get(id)!==requested) { disposeObject(gltf.scene); return; }
           const o = normalizeCar(gltf.scene,carDef);
           o.visible = false;
+          requested.hull = footprint(o,carDef.bike);
           requested.spin = rigWheels(o,carDef);
           requested.body = carDef.bike ? leanBody(o) : null;
           requested.lean = 0;
@@ -2213,7 +2252,15 @@ function buildRace(map,model,def,totalLaps,online,riderModel) {
       const targetYaw = Number.isFinite(data.yaw)?data.yaw:0;
       const snap = !entry.positioned || o.position.distanceToSquared(remoteTarget)>400;
       const blend = snap ? 1 : 1-Math.exp(-15*dt);
+      const lastX = o.position.x, lastZ = o.position.z;
       o.position.lerp(remoteTarget,blend);
+      // How fast the rival is moving on this screen, used for the strength of a hit.
+      if (snap) entry.vx = entry.vz = 0;
+      else if (dt) {
+        const follow = Math.min(1,dt*20);
+        entry.vx += ((o.position.x-lastX)/dt-entry.vx)*follow;
+        entry.vz += ((o.position.z-lastZ)/dt-entry.vz)*follow;
+      }
       const delta = targetYaw-(entry.yaw ?? targetYaw);
       const oldYaw = entry.yaw ?? targetYaw;
       entry.yaw = snap ? targetYaw : entry.yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*blend;
