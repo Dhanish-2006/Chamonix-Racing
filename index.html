@@ -860,6 +860,20 @@ function createHub(code) {
 }
 
 // Behaves like the Socket.IO socket the rest of the game was written for.
+// Relay (TURN) server so players on different networks can connect.
+// Get both values free from https://www.metered.ca/tools/openrelay/
+const TURN_APP = 'YOUR_APP_NAME';
+const TURN_KEY = 'YOUR_API_KEY';
+
+async function getIceServers() {
+  if (TURN_APP === 'YOUR_APP_NAME' || TURN_KEY === 'YOUR_API_KEY')
+    throw new Error('Multiplayer relay is not set up: add TURN_APP and TURN_KEY in index.html.');
+  const res = await fetch('https://'+TURN_APP+'.metered.live/api/v1/turn/credentials?apiKey='+encodeURIComponent(TURN_KEY),
+    {signal:AbortSignal.timeout(8000)});
+  if (!res.ok) throw new Error('Relay server error ('+res.status+'). Check the TURN key.');
+  return res.json();
+}
+
 function createPeerSocket(mode,code) {
   const listeners = new Map(), waiting = new Map(), links = new Map();
   let peer = null, hub = null, hostLink = null, heartbeat = null, nextAck = 0, closed = false;
@@ -940,12 +954,14 @@ function createPeerSocket(mode,code) {
   async function open() {
     await loadPeerJs();
     if (closed) return;
+    const config = {iceServers: await getIceServers()};
+    if (closed) return;
     await new Promise((resolve,reject) => {
       const timer = setTimeout(() => reject(new Error(mode==='host'
         ? 'Could not create the room. Try again.' : 'Could not reach the room. Try again, or try another network.')),30000);
       const ok = () => { clearTimeout(timer); resolve(); };
       const fail = text => { clearTimeout(timer); reject(new Error(text)); };
-      peer = mode==='host' ? new window.Peer(ROOM_PREFIX+code) : new window.Peer();
+      peer = mode==='host' ? new window.Peer(ROOM_PREFIX+code,{config}) : new window.Peer({config});
       peer.on('error',error => {
         if (error.type==='unavailable-id') fail('That room already exists. Choose another code or join it.');
         else if (error.type==='peer-unavailable') fail('Room not found.');
