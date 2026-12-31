@@ -722,7 +722,13 @@ function installSocketListeners(socket) {
 // No own server and no key. The host's browser runs the room; a public relay
 // carries the messages, so it works over long distances.
 const MQTT_JS = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js';
-const RELAY = 'wss://broker.emqx.io:8084/mqtt';
+// Tried in order. The first one uses the normal secure web port, rarely blocked.
+const RELAYS = [
+  'wss://mqtt.eclipseprojects.io:443/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
+];
 const TOPIC = 'chamonix-racing-dhanish/v1/';
 const MAX_PLAYERS = 8;
 const COUNTDOWN_MS = 3000;
@@ -954,32 +960,52 @@ function createRelaySocket(mode,code) {
     hello();
   });
 
+  // Connects to one relay. Gives null if this network cannot reach it.
+  const connectRelay = url => new Promise(resolve => {
+    const next = window.mqtt.connect(url,{reconnectPeriod:0,connectTimeout:7000});
+    let done = false;
+    const end = result => { if (done) return; done = true; clearTimeout(timer);
+      if (!result) next.end(true); resolve(result); };
+    const timer = setTimeout(() => end(null),8000);
+    next.on('connect',() => end(next));
+    next.on('error',() => end(null));
+    next.on('close',() => end(null));
+  });
+
   async function open() {
     await loadMqtt();
-    if (closed) return;
-    client = window.mqtt.connect(RELAY,{reconnectPeriod:0,connectTimeout:15000});
-    client.on('message',(topic,payload) => {
+    let reached = false;
+    // The host uses the first relay that works. A joiner looks on each one for the host.
+    for (const url of RELAYS) {
       if (closed) return;
-      let message;
-      try { message = JSON.parse(payload.toString()); } catch { return; }
-      if (!message) return;
-      if (topic===hostTopic) { if (hub) fromPlayer(message); }
-      else fromHost(message);
-    });
-    await new Promise((resolve,reject) => {
-      const fail = () => reject(new Error('Could not reach the relay. Try again, or try another network.'));
-      client.once('connect',resolve);
-      client.once('error',fail);
-      client.once('close',fail);
-    });
+      const next = await connectRelay(url);
+      if (!next) continue;
+      if (closed) { next.end(true); return; }
+      client = next;
+      client.on('message',(topic,payload) => {
+        if (closed || client!==next) return;
+        let message;
+        try { message = JSON.parse(payload.toString()); } catch { return; }
+        if (!message) return;
+        if (topic===hostTopic) { if (hub) fromPlayer(message); }
+        else fromHost(message);
+      });
+      try { await subscribe([mine,allTopic]); } catch { next.end(true); continue; }
+      reached = true;
+      const found = await findHost(mode==='host' ? 2000 : 5000);
+      if (mode==='host') {
+        if (found) throw new Error('That room already exists. Choose another code or join it.');
+        hub = createHub(code);
+        await subscribe(hostTopic);
+        break;
+      }
+      if (found) break;
+      client = null;
+      next.end(true);
+    }
+    if (!reached) throw new Error('Could not reach any relay. Try another network, such as a phone hotspot.');
+    if (!client) throw new Error('Room not found. Check the code and that the host is still open.');
     client.on('close',lost);
-    await subscribe([mine,allTopic]);
-    const found = await findHost(mode==='host' ? 2000 : 8000);
-    if (mode==='host') {
-      if (found) throw new Error('That room already exists. Choose another code or join it.');
-      hub = createHub(code);
-      await subscribe(hostTopic);
-    } else if (!found) throw new Error('Room not found. Check the code and that the host is still open.');
     hostSeen = Date.now();
     socket.connected = true;
     heartbeat = setInterval(beat,3000);
